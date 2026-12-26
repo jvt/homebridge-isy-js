@@ -1,5 +1,6 @@
 const assert = require('assert');
-const { HomebridgeAPI, PlatformAccessory, Service, Characteristic, flush, pushedValue, startPlatform } = require('./support/platform');
+const { HomebridgeAPI, PlatformAccessory, Service, Characteristic, flush, homekitSet, pushedValue, startPlatform } = require('./support/platform');
+const { FakeIsy } = require('./support/fake-isy');
 const { ISYDimmableAccessory } = require('../dist/ISYDimmableAccessory');
 
 const LOCK_EXCLUDED = { filter: { filterType: 'address', address: '29 3D E2' }, exclude: true };
@@ -12,6 +13,10 @@ function countByType(accessories) {
 function lamp(index) {
   const address = `AA BB ${index.toString(16).toUpperCase()} 1`;
   return `<node flag="128"><address>${address}</address><name>Lamp ${index}</name><type>1.0.56.0</type><enabled>true</enabled><pnode>${address}</pnode><property id="ST" value="0" formatted="Off" uom="100"/></node>`;
+}
+
+function relayNode({ address, parent, type, nodeDef }) {
+  return `<node flag="128" nodeDefId="${nodeDef}"><address>${address}</address><name>Node ${address}</name><type>${type}</type><enabled>true</enabled><pnode>${parent}</pnode><property id="ST" value="0" formatted="Off" uom="100"/></node>`;
 }
 
 function addresses(accessories) {
@@ -57,6 +62,36 @@ describe('Startup', () => {
     registered.forEach(({ displayName, services }) => {
       assert(services.some(({ UUID }) => UUID === Service.AccessoryInformation.UUID), `${displayName} has no information service`);
       assert(services.length > 1, `${displayName} has no device service`);
+    });
+  });
+
+  it('adds both halves of an On/Off Outlet and switches them separately', async () => {
+    const [top, bottom] = ['AA 99 36 1', 'AA 99 36 2'];
+    const { isy, accessory } = await startPlatform({ extraNodes: [top, bottom].map((address) => relayNode({ address, parent: top, type: '2.57.68.0', nodeDef: 'RelayLampSwitch_ADV' })) });
+    const isOn = (address) => pushedValue(accessory(address), Service.Switch, Characteristic.On);
+
+    await homekitSet(accessory(bottom), Service.Switch, Characteristic.On, true);
+    assert.deepStrictEqual(isy.commands, [`${bottom}/cmd/DON`]);
+    assert.deepStrictEqual([isy.state(top), isy.state(bottom)], [0, 255]);
+
+    isy.setState(top, 255);
+    isy.setState(bottom, 0);
+    await flush();
+    assert.deepStrictEqual([isOn(top), isOn(bottom)], [true, false]);
+  });
+
+  ['1.9.41.0', '1.65.69.0', '2.44.68.0'].forEach((type) => {
+    it(`does not add the buttons of a type ${type} keypad`, async () => {
+      const [load, button] = ['AA 99 37 1', 'AA 99 37 3'];
+      const { accessories } = await startPlatform({
+        extraNodes: [
+          relayNode({ address: load, parent: load, type, nodeDef: 'KeypadDimmer' }),
+          relayNode({ address: button, parent: load, type, nodeDef: 'KeypadButton' }),
+        ],
+      });
+
+      assert(addresses(accessories).includes(load));
+      assert(!addresses(accessories).includes(button));
     });
   });
 
@@ -130,6 +165,23 @@ describe('Startup with an unusual config', () => {
 });
 
 describe('Startup when something fails', () => {
+  it('still reads the status of every device when the ISY has no variables', async () => {
+    const respond = FakeIsy.prototype.respond;
+    FakeIsy.prototype.respond = function (segments) {
+      return segments[0] === 'vars' ? '<CList type="VAR_INT"/>' : respond.call(this, segments);
+    };
+    try {
+      const { log, platform } = await startPlatform();
+      const messages = log.entries.map(([, message]) => message);
+
+      assert(messages.some((message) => /Sending request: .*\/rest\/status\//.test(message)));
+      assert(!messages.some((message) => message.includes('Error initializing ISY')));
+      assert.strictEqual(platform.isy.nodesLoaded, true);
+    } finally {
+      FakeIsy.prototype.respond = respond;
+    }
+  });
+
   const BROKEN = '17 28 71 1';
 
   Object.entries({

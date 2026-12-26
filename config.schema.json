@@ -230,8 +230,42 @@
 
                 }
             },
+            "garageDoors": {
+                "title": "Garage Doors",
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "address": {
+                            "title": "Sensor Address",
+                            "description": "Address of the I/O Linc sensor, which ends in 1.",
+                            "type": "string"
+                        },
+                        "name": {
+                            "title": "Name",
+                            "type": "string"
+                        },
+                        "timeToOpen": {
+                            "title": "Time to Open (ms)",
+                            "description": "How long the door takes to open.",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "alternate": {
+                            "title": "Sensor is on when the door is closed",
+                            "type": "boolean"
+                        }
+                    }
+                }
+            },
             "deviceDefaults": {
-                "$ref": "#/definitions/DeviceConfig"
+                "type": "object",
+                "properties": {
+                    "exclude": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                }
             },
             "devices": {
                 "title": "Device List (Optional)",
@@ -350,6 +384,33 @@
             "type": "fieldset",
             "expandable": "true",
             "expanded": "false",
+            "title": "Garage Doors (Optional)",
+            "items": [
+                {
+                    "key": "garageDoors",
+                    "notitle": true,
+                    "type": "array",
+                    "buttonText": "Add Garage Door",
+                    "items": [
+                        "garageDoors[].address",
+                        {
+                            "key": "garageDoors[].name",
+                            "placeholder": "Garage Door"
+                        },
+                        {
+                            "key": "garageDoors[].timeToOpen",
+                            "placeholder": "12000"
+                        },
+                        "garageDoors[].alternate"
+                    ]
+                }
+            ]
+        },
+
+        {
+            "type": "fieldset",
+            "expandable": "true",
+            "expanded": "false",
             "title": "Device List (Optional)",
             "description": "Optional list of devices to explicitly exclude or include and rename/configure",
             "items": [
@@ -398,7 +459,9 @@
                             "key": "devices[].filter.name",
                             "required": true,
                             "notitle": true,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='name'",
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'name';"
+                            },
                             "placeholder": "Device/Scene Name (any part)"
 
                         },
@@ -406,7 +469,9 @@
                             "key": "devices[].filter.folder",
                             "notitle": true,
                             "required": true,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='folder'",
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'folder';"
+                            },
                             "placeholder": "Parent Folder"
                         },
                         {
@@ -414,7 +479,9 @@
 
                             "required": true,
                             "notitle": true,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='family'",
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'family';"
+                            },
                             "placeholder": "Device Family",
                             "default": "Scene",
                             "titleMap": [{
@@ -452,40 +519,52 @@
                             "key": "devices[].filter.address",
                             "required": true,
                             "notitle": true,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='address'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'address';"
+                            }
                         },
                         {
                             "key": "devices[].filter.nodeDef",
 
                             "required": true,
                             "notitle": true,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='nodeDef'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'nodeDef';"
+                            }
                         },
                         {
                             "key": "devices[].filter.typeCode",
                             "required": true,
                             "notitle": true,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='typeCode'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'typeCode';"
+                            }
                         },
                         {
                             "key": "devices[].filter.lastAddressDigit",
                             "placeholder": "Last Digit of Address",
                             "notitle": true,
                             "flex": "1 1 50px",
-                            "condition": "model.devices[arrayIndex].filter.filterType=='name'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'name';"
+                            }
                         },
                         {
                             "key": "devices[].filter.nodeServer",
                             "title": "NodeServer",
                             "flex": "1 1 50px",
-                            "condition": "model.devices[arrayIndex].filter.family=='Poly'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.family === 'Poly';"
+                            }
                         },
                         {
                             "key": "devices[].filter.function",
                             "notitle": true,
                             "description": "body of function which returns true or false",
                             "flex": "1 1 100px",
-                            "condition": "model.devices[arrayIndex].filter.filterType=='function'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'function';"
+                            }
                         },
                         {
                             "key": "devices[].exclude",
@@ -498,7 +577,9 @@
                             "title": "New Name",
                             "flex": "1 1 50px",
                             "required": false,
-                            "condition": "model.devices[arrayIndex].filter.filterType=='name'"
+                            "condition": {
+                                "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'name';"
+                            }
                         }
                     ]
 

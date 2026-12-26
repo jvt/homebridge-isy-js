@@ -13,6 +13,8 @@ declare global {
 	}
 }
 
+const MIN_LIGHT_LEVEL = 0.0001;
+
 export function isMatch(device: ISYNode, filter?: DeviceFilterRule): boolean {
 	if (!filter) {
 		return true;
@@ -177,6 +179,10 @@ export function toCelsius(temp: number): any {
 }
 export function toFahrenheit(temp: number): any {
 	return Math.round((temp * 9.0) / 5.0 + 32.0);
+}
+
+export function toLightLevel(level: number): number {
+	return Math.max(level, MIN_LIGHT_LEVEL);
 }
 
 export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance: HB.Characteristic, characteristic: K)
