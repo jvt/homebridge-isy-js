@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.6.1 (12-26-2026)
+
+### New
+
+- The command timeout is now a setting, "Command Timeout (ms)" in the Homebridge UI or `commandTimeout` in the config. It is how long a command to a light, switch, outlet or scene waits for the previous one to be answered before it is sent anyway. The default is still 10 seconds, and the maximum is 60 seconds.
+
 ## 0.6.0 (12-26-2026)
 
 The first release as `homebridge-isy-plus`, a fork of `homebridge-isy` 0.5.0-rc21.
