@@ -135,6 +135,17 @@ describe('Startup', () => {
     assert.deepStrictEqual(unregistered.map((accessory) => accessory.UUID), [excluded]);
     assert(!platform.accessories.some((accessory) => accessory.UUID === excluded));
   });
+
+  it('removes accessories before adding new ones, so a full bridge has room for them', async () => {
+    const host = 'cached-isy-swapping';
+    const first = await startPlatform({ host });
+    const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
+    first.isy.close();
+    const config = { devices: [...first.platform.config.devices, { filter: { filterType: 'address', address: '33 9B DC 1' }, exclude: true }] };
+    const { changes } = await startPlatform({ host, cached, config, extraNodes: [lamp(1)] });
+
+    assert.deepStrictEqual(changes, ['unregister', 'register']);
+  });
 });
 
 describe('Startup with an unusual config', () => {
