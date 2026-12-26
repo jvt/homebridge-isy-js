@@ -152,11 +152,11 @@ class ISYGarageDoorAccessory extends ISYAccessory_1.ISYAccessory {
         super.setupServices();
         const primaryService = this.platformAccessory.getOrAddService(plugin_1.Service.GarageDoorOpener);
         this.primaryService = primaryService;
-        primaryService.getCharacteristic(plugin_1.Characteristic.TargetDoorState).on("set" /* CharacteristicEventTypes.SET */, this.setTargetDoorState.bind(this));
-        primaryService.getCharacteristic(plugin_1.Characteristic.TargetDoorState).on("get" /* CharacteristicEventTypes.GET */, this.getTargetDoorState.bind(this));
-        primaryService.getCharacteristic(plugin_1.Characteristic.CurrentDoorState).on("get" /* CharacteristicEventTypes.GET */, this.getCurrentDoorState.bind(this));
-        primaryService.getCharacteristic(plugin_1.Characteristic.CurrentDoorState).on("set" /* CharacteristicEventTypes.SET */, this.setCurrentDoorState.bind(this));
-        primaryService.getCharacteristic(plugin_1.Characteristic.ObstructionDetected).on("get" /* CharacteristicEventTypes.GET */, this.getObstructionState.bind(this));
+        primaryService.getCharacteristic(plugin_1.Characteristic.TargetDoorState).on("set" /* SET */, this.setTargetDoorState.bind(this));
+        primaryService.getCharacteristic(plugin_1.Characteristic.TargetDoorState).on("get" /* GET */, this.getTargetDoorState.bind(this));
+        primaryService.getCharacteristic(plugin_1.Characteristic.CurrentDoorState).on("get" /* GET */, this.getCurrentDoorState.bind(this));
+        primaryService.getCharacteristic(plugin_1.Characteristic.CurrentDoorState).on("set" /* SET */, this.setCurrentDoorState.bind(this));
+        primaryService.getCharacteristic(plugin_1.Characteristic.ObstructionDetected).on("get" /* GET */, this.getObstructionState.bind(this));
     }
 }
 exports.ISYGarageDoorAccessory = ISYGarageDoorAccessory;

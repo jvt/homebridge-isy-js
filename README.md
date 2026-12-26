@@ -4,7 +4,7 @@ Note: The npm package has been changed to [homebridge-ISY](https://www.npmjs.com
 
 Fork of homebridge-isy-js by [rodtoll](https://github.com/rodtoll/homebridge-isy-js.git)
 
-[![Build Status](https://api.travis-ci.org/rodtoll/homebridge-isy-js.svg?branch=master)](https://api.travis-ci.org/rodtoll/isy-js.svg?branch=master)
+[![CI](https://github.com/jvt/homebridge-isy-js/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jvt/homebridge-isy-js/actions/workflows/ci.yml)
 
 (C) Rod Toll 2015-2017, Licensed under the MIT-LICENSE.
 
@@ -246,6 +246,12 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
         }
     ]
 ```
+
+## Testing
+
+Use Node 22 (`nvm install` picks it up from `.nvmrc`), then run `npm ci` and `npm test`.
+
+The tests run the built plugin with the real Homebridge and isy-nodejs packages against a simulated ISY on 5.x firmware. HTTP and websocket connections to the ISY are stubbed, so networking is not covered. Skipped tests give the reason in their title.
 
 ## Implementation Notes
 
