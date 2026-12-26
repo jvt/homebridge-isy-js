@@ -24,8 +24,6 @@ import { PlatformName, PluginName } from './plugin';
 import './utils';
 import { cleanConfig, clone, isMatch } from './utils';
 
-// tslint:disable-next-line: ordered-imports
-
 export class ISYPlatform implements DynamicPlatformPlugin {
 
 	public log: Logging;

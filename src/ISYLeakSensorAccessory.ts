@@ -12,7 +12,6 @@ export class ISYLeakSensorAccessory extends ISYDeviceAccessory<InsteonLeakSensor
 	// Translates the state of the underlying device object into the corresponding homekit compatible state
 	public map(propertyName: any, propertyValue: any)  {
 		if (propertyName === 'ST') {
-			// tslint:disable-next-line: triple-equals
 			return { characteristicValue: propertyValue == 0 ? Characteristic.LeakDetected.LEAK_DETECTED : Characteristic.LeakDetected.LEAK_NOT_DETECTED, characteristic: Characteristic.LeakDetected, service: this.primaryService };
 		}
 		return { characteristicValue: propertyValue, service: this.primaryService };

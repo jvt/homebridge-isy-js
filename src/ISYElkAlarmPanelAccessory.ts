@@ -16,7 +16,6 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 		const targetState = this.translateHKToAlarmTargetState(targetStateHK);
 		this.logger.info(`ALARMSYSTEM: ${this.device.name} Would send the target state of: ${targetState}`);
 		if (this.device.getAlarmMode() !== targetState) {
-			// tslint:disable-next-line: only-arrow-functions
 			this.device.sendSetAlarmModeCommand(targetState.toString());
 		} else {
 			this.logger.info(`ALARMSYSTEM: ${this.device.name} Redundant command, already in that state.`);
