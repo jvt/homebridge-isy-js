@@ -449,7 +449,7 @@
                                     "name": "ISY Type Code (Advanced)"
                                 },
                                 {
-                                    "value": "custom",
+                                    "value": "function",
                                     "name": "Custom Function (Advanced)"
                                 }
                             ],
@@ -560,7 +560,7 @@
                         {
                             "key": "devices[].filter.function",
                             "notitle": true,
-                            "description": "body of function which returns true or false",
+                            "description": "JavaScript that is true for the devices to match, such as device.spokenName",
                             "flex": "1 1 100px",
                             "condition": {
                                 "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'function';"

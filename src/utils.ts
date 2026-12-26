@@ -4,6 +4,7 @@ import type { ISYNode } from 'isy-nodejs';
 import { Family, ISYDevice } from 'isy-nodejs';
 import type { LoggerLike } from 'isy-nodejs/lib/Utils';
 import type { DeviceConfig, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
+import { matchesFunction } from './deviceFunction';
 import { ISYPlatform } from './ISYPlatform';
 
 declare global {
@@ -48,6 +49,9 @@ export function isMatch(device: ISYNode, filter?: DeviceFilterRule): boolean {
 	}
 	if (filter.address) {
 		return device.address.toString().includes(filter.address);
+	}
+	if (filter.function) {
+		return matchesFunction(device, filter, filter.function);
 	}
 	return false;
 }

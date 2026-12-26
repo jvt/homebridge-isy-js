@@ -296,6 +296,52 @@ describe('Device filters', () => {
     assert.deepStrictEqual(addresses(accessories), ['33 9B DC 1']);
   });
 
+  describe('with a custom function', () => {
+    const [LIGHT, OTHER_LIGHT, SCENE] = ['17 28 71 1', '33 9B DC 1', '27346'];
+    const onlyMatching = (source, options) => startPlatform({
+      ...options,
+      config: { deviceDefaults: { exclude: true }, devices: [{ filter: { filterType: 'function', function: source }, exclude: false }] },
+    });
+    const functionWarnings = ({ log }) => log.entries.filter(([level, message]) => level === 'warn' && message.includes('custom function'));
+
+    ['device.spokenName', 'device.spokenName;', 'return device.spokenName', 'if (device.spokenName) { return true; }\nreturn false;'].forEach((source) => {
+      it(`includes only devices and scenes with a Spoken note for ${JSON.stringify(source)}`, async () => {
+        const { accessories } = await onlyMatching(source, {
+          notes: {
+            [LIGHT]: '<location>Den</location><spoken>Island</spoken>',
+            [SCENE]: '<spoken>Movie Time</spoken>',
+            [OTHER_LIGHT]: '<location>Den</location>',
+          },
+        });
+
+        assert.deepStrictEqual(addresses(accessories), [LIGHT, SCENE]);
+      });
+    });
+
+    it('excludes the devices it matches', async () => {
+      const { accessories } = await startPlatform({
+        config: { devices: [{ filter: { filterType: 'function', function: `device.address === '${LIGHT}'` }, exclude: true }] },
+      });
+
+      assert(!addresses(accessories).includes(LIGHT));
+      assert(addresses(accessories).includes(OTHER_LIGHT));
+    });
+
+    it('matches nothing and warns once when it is not valid JavaScript', async () => {
+      const started = await onlyMatching('device.(');
+
+      assert.deepStrictEqual(addresses(started.accessories), []);
+      assert.strictEqual(functionWarnings(started).length, 1);
+    });
+
+    it('skips only the devices it fails for and warns once', async () => {
+      const started = await onlyMatching('device.spokenName.includes("Island")', { notes: { [LIGHT]: '<spoken>Island</spoken>' } });
+
+      assert.deepStrictEqual(addresses(started.accessories), [LIGHT]);
+      assert.strictEqual(functionWarnings(started).length, 1);
+    });
+  });
+
   it('stops adding devices at 100', async () => {
     const extraNodes = Array.from({ length: 120 }, (_, index) => lamp(index + 1));
     const { accessories, log } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
@@ -317,6 +363,20 @@ describe('Device names', () => {
     const { accessory } = await startPlatform();
 
     assert.strictEqual(accessory('17 28 71 1').displayName, 'Kitchen Kitchen Island Light');
+  });
+
+  ['<location>Den</location>', '<location>Den</location><spoken></spoken>', '<location>Den</location><spoken> </spoken>'].forEach((notes) => {
+    it(`uses the device name when its notes have no spoken name: ${notes}`, async () => {
+      const { accessory } = await startPlatform({ notes: { '17 28 71 1': notes } });
+
+      assert.strictEqual(accessory('17 28 71 1').displayName, 'Den Kitchen Island Light');
+    });
+  });
+
+  it('uses the location and spoken name from the notes', async () => {
+    const { accessory } = await startPlatform({ notes: { '17 28 71 1': '<location>Den</location><spoken>Island</spoken>' } });
+
+    assert.strictEqual(accessory('17 28 71 1').displayName, 'Den Island');
   });
 
   it('renames devices matched by name or address', async () => {

@@ -24,6 +24,13 @@ describe('Settings form', () => {
     assert.deepStrictEqual(visibleFields({ filterType: 'name' }), ['name', 'lastAddressDigit']);
   });
 
+  it('offers every filter type the plugin supports', () => {
+    const { titleMap } = RULE_FIELDS.find(({ key }) => key === `${FILTER_FIELD}filterType`);
+    const supported = schema.definitions.DeviceFilterRule.properties.filterType.enum;
+
+    assert.deepStrictEqual(titleMap.map(({ value }) => value).sort(), [...supported].sort());
+  });
+
   it('has fields for garage doors, so that saving does not remove them', () => {
     const fields = Object.keys(schema.properties.garageDoors.items.properties);
 
