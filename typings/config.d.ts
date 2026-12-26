@@ -37,35 +37,8 @@ export interface DeviceConfig extends DeviceConfigDetail
 
 export interface DeviceConfigDetail
 {
-	triggers?: DevicePropertyTrigger[];
-	mapping?: DeviceServiceMapping;
 	exclude: boolean;
 	newName?: string;
-}
-
-export interface DeviceServiceMapping
-{
-	service: string;
-	properties: PropertyCharacteristicMapping[];
-}
-
-
-export interface PropertyCharacteristicMapping
-{
-	property: string;
-	characteristic: string;
-}
-
-export interface DevicePropertyTrigger
-{
-	property: string;
-	value: string;
-	target:
-	{
-		name: string;
-		address: string;
-		command: string;
-	}
 }
 
 export interface DeviceNameRules
@@ -99,7 +72,6 @@ export interface PlatformConfig {
 	includedScenes?: string[];
 	ignoreDevices?: IgnoreDeviceRule[];
 	renameDevices?: RenameDeviceRule[];
-	transformNames?: Omit<DeviceNameRules, 'format'>;
 	address?: string;
 	displayNameFormat?: string;
 }
