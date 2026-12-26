@@ -45,4 +45,22 @@ describe('Logging', () => {
     assert(messages(log, 'debug').some((message) => message.includes('due to rule')));
     assert.deepStrictEqual(messages(log, 'info').filter((message) => message.includes('due to rule')), []);
   });
+
+  [
+    'Websocket subscription error: Error: connect ECONNREFUSED',
+    'Websocket subscription failure: 401',
+    'Websocket subscription aborted.',
+    'Websocket subscription timed out after 5000 milliseconds.',
+    'Websocket close failed: Error: closed',
+    'Guardian: Detected no activity in more then 60 seconds. Reinitializing web sockets',
+    'Error loading from elk: timeout',
+  ].forEach((problem) => {
+    it(`warns when the ISY connection reports "${problem}"`, async () => {
+      const { log, platform } = await startPlatform();
+
+      platform.isy.logger(problem);
+
+      assert(messages(log, 'warn').includes(problem));
+    });
+  });
 });

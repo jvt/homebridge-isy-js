@@ -15,6 +15,8 @@ declare global {
 }
 
 const MIN_LIGHT_LEVEL = 0.0001;
+// isy-nodejs reports these at the same level as its routine messages.
+const CONNECTION_PROBLEM = /^(Websocket (subscription (error|failure|aborted|timed out)|close failed)|Guardian:|Error)/;
 
 export function isMatch(device: ISYNode, filter?: DeviceFilterRule): boolean {
 	if (!filter) {
@@ -182,7 +184,9 @@ export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance:
 export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 	const isDebugEnabled = () => ISYPlatform.Instance.debugLoggingEnabled;
 	const info = (message: string, ...args: unknown[]) => {
-		if (isDebugEnabled()) {
+		if (CONNECTION_PROBLEM.test(String(message))) {
+			logger.warn(message, ...args);
+		} else if (isDebugEnabled()) {
 			logger.info(message, ...args);
 		} else {
 			logger.debug(message, ...args);
