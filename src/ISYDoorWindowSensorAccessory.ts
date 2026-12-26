@@ -3,6 +3,7 @@ import './utils';
 import type { Categories } from 'homebridge';
 import type { InsteonDoorWindowSensorDevice } from 'isy-nodejs';
 
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
 
@@ -12,7 +13,7 @@ export class ISYDoorWindowSensorAccessory extends ISYDeviceAccessory<InsteonDoor
 	// Translates the state of the underlying device object into the corresponding homekit compatible state
 
 	// Handles the request to get he current door window state.
-	public map(propertyName: string, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 		const o = super.map(propertyName, propertyValue);
 		if (propertyName === 'ST') {
 			o.characteristic = Characteristic.ContactSensorState;

@@ -4,6 +4,7 @@ import type { Categories } from 'homebridge';
 import type * as HB from 'homebridge';
 import type { InsteonFanDevice } from 'isy-nodejs';
 import { States } from 'isy-nodejs';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
@@ -18,7 +19,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	}
 
-	public map(propertyName: string, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 
 		if (propertyName === 'motor.ST') {
 
@@ -30,7 +31,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	}
 
-	public convertTo(propertyName: string, value: any) {
+	public convertTo(propertyName: string, value: PropertyValue): PropertyValue {
 		if (propertyName === 'motor.ST') {
 			if (value === States.Fan.High) {
 				return 99.9;
@@ -46,7 +47,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	}
 
-	public convertFrom(characteristic: HB.Characteristic, value: HB.CharacteristicValue) {
+	public convertFrom(characteristic: HB.Characteristic, value: PropertyValue): PropertyValue {
 		if (isType(characteristic,Characteristic.RotationSpeed)) {
 			this.logger.debug('Characteristic is RotationSpeed');
 
@@ -64,7 +65,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 			return super.convertFrom(characteristic as unknown as HB.Characteristic, value);
 		}
 	}
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: any) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		this.fanService.getCharacteristic(Characteristic.On).updateValue(this.device.motor.isOn);
 		if (this.lightService) {
@@ -87,7 +88,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 		}
 
 		const rotationSpeed = fanService.getCharacteristic(Characteristic.RotationSpeed);
-		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(this.convertFrom(rotationSpeed, value))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
+		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(Number(this.convertFrom(rotationSpeed, value)))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
 		fanService.getCharacteristic(Characteristic.On).onSet((value) => this.device.motor.updateIsOn(value as boolean)).onGet((() => this.device.motor.isOn).bind(this));
 
 		fanService.isPrimaryService = true;

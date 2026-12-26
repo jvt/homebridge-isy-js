@@ -10,7 +10,7 @@ import { ISYPlatform } from './ISYPlatform';
 declare global {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	interface Promise<T> {
-		handleWith(callback: (...arg: any) => void): Promise<void>;
+		handleWith(callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void>;
 	}
 }
 
@@ -38,7 +38,7 @@ export function isMatch(device: ISYNode, filter?: DeviceFilterRule): boolean {
 		// console.log(typeof filter.family, filter.family, typeof Family[filter.family]);
 		// console.log(typeof device.family, device.family, typeof Family[device.family]);
 
-		const t = Family[device.family] === filter.family as unknown as string;
+		const t = Family[device.family] === filter.family;
 		// console.log(t);
 		return t;
 	}
@@ -80,7 +80,7 @@ export function cleanConfig(config: PlatformConfig) {
 				filter:
 				{
 					filterType: 'family',
-					family: 'Scene' as any,
+					family: 'Scene',
 
 				},
 				exclude: true,
@@ -167,7 +167,7 @@ export function describeError(error: unknown): string {
 	return error instanceof Error ? error.stack ?? error.message : String(error);
 }
 
-export function settled(promise: Promise<any>, timeout: number): Promise<void> {
+export function settled(promise: Promise<unknown>, timeout: number): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(resolve, timeout);
 		const finish = () => {
@@ -178,10 +178,10 @@ export function settled(promise: Promise<any>, timeout: number): Promise<void> {
 	});
 }
 
-export function toCelsius(temp: number): any {
+export function toCelsius(temp: number): number {
 	return ((temp - 32.0) * 5.0) / 9.0;
 }
-export function toFahrenheit(temp: number): any {
+export function toFahrenheit(temp: number): number {
 	return Math.round((temp * 9.0) / 5.0 + 32.0);
 }
 
@@ -220,11 +220,11 @@ export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 	copy.error = logger.error.bind(copy);
 	copy.warn = logger.warn.bind(copy);
 
-	copy.trace = (message: any, ...args: any[]) => {
+	copy.trace = (message: string, ...args: unknown[]) => {
 		copy.log('trace' as LogLevel, message, ...args);
 	};
 
-	copy.fatal = (message: any, ...args: any[]) => {
+	copy.fatal = (message: string, ...args: unknown[]) => {
 		copy.log('fatal' as LogLevel, message, ...args);
 	};
 

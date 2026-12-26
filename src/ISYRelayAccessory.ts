@@ -3,11 +3,13 @@ import type { Categories } from 'homebridge';
 import type { InsteonRelayDevice } from 'isy-nodejs';
 import { InsteonDimmableDevice } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
+import type { PropertyValue } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 import './utils';
 
 export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAccessory<T, Categories.SWITCH | Categories.LIGHTBULB | Categories.OUTLET> {
+	public dimmable: boolean;
 
 	constructor(device: T, platform: ISYPlatform) {
 		super(device, platform);
@@ -16,7 +18,7 @@ export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAc
 
 	}
 
-	public map(propertyName: keyof T, propertyValue: any) {
+	public map(propertyName: keyof T, propertyValue: PropertyValue) {
 		const o = super.map(propertyName, propertyValue);
 		if (propertyName === 'ST') {
 			o.characteristic = Characteristic.On;

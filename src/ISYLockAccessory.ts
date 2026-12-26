@@ -1,16 +1,17 @@
-import type { Categories, CharacteristicValue } from 'homebridge';
+import type { Categories, CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Service as HAPService } from 'homebridge';
 import type { InsteonLockDevice } from 'isy-nodejs';
 
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYLockAccessory extends ISYDeviceAccessory<InsteonLockDevice, Categories.DOOR_LOCK> {
-	public lockService: any;
+	public lockService!: HAPService;
 
 	// Handles an identify request
 
 	// Handles a set to the target lock state. Will ignore redundant commands.
-	public setTargetLockState(lockState: CharacteristicValue, callback: (...any: any[]) => void) {
+	public setTargetLockState(lockState: CharacteristicValue, callback: CharacteristicSetCallback) {
 		this.logger.info(`Sending command to set lock state to: ${lockState}`);
 		if (lockState !== this.getDeviceCurrentStateAsHK()) {
 			const targetLockValue = lockState === 0 ? false : true;
@@ -28,11 +29,11 @@ export class ISYLockAccessory extends ISYDeviceAccessory<InsteonLockDevice, Cate
 		callback(null, this.getDeviceCurrentStateAsHK());
 	}
 	// Handles request to get the target lock state for homekit
-	public getTargetLockState(callback: any) {
+	public getTargetLockState(callback: CharacteristicGetCallback) {
 		this.getLockCurrentState(callback);
 	}
 	// Mirrors change in the state of the underlying isy-nodejs device object.
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		this.lockService.updateCharacteristic(Characteristic.LockTargetState, this.getDeviceCurrentStateAsHK());
 		this.lockService.updateCharacteristic(Characteristic.LockCurrentState, this.getDeviceCurrentStateAsHK());
 	}

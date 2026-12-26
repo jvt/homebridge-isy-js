@@ -11,7 +11,7 @@ export let Service: typeof S;
 export let Characteristic: typeof C;
 export let User: typeof U;
 export let HAP: HAPType;
-export let generate: (data: any) => string;
+export let generate: HAPType['uuid']['generate'];
 
 export default (homebridge: API) => {
 

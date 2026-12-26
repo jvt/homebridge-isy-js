@@ -140,6 +140,10 @@ class FakeIsy {
       this.setState(address, Number(value), name);
       return this.result(200);
     }
+    if (resource === 'elk' && name === 'cmd') {
+      this.commands.push(segments.join('/'));
+      return this.result(200);
+    }
     return this.result(404);
   }
 

@@ -15,7 +15,7 @@ export interface DeviceFilterRule {
 	lastAddressDigit?: string;
 	address?: string;
 	typeCode?: string;
-	family?: Family;
+	family?: Family | keyof typeof Family;
 	nodeDef?: string;
 	folder?: string;
 	function?: string;
@@ -94,5 +94,19 @@ export interface PlatformConfig {
 
 	devices?: DeviceConfig[];
 
-	[x: string]: any;
+	garageDoors?: GarageDoorConfig[];
+	includeAllScenes?: boolean;
+	includedScenes?: string[];
+	ignoreDevices?: IgnoreDeviceRule[];
+	renameDevices?: RenameDeviceRule[];
+	transformNames?: Omit<DeviceNameRules, 'format'>;
+	address?: string;
+	displayNameFormat?: string;
+}
+
+export interface GarageDoorConfig {
+	address: string;
+	name: string;
+	timeToOpen: number;
+	alternate?: boolean;
 }

@@ -2,6 +2,7 @@ import type * as HB from 'homebridge';
 import type { Categories } from 'homebridge';
 import type { InsteonMotionSensorDevice } from 'isy-nodejs';
 
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
 import { toCelsius, toLightLevel } from './utils';
@@ -24,17 +25,17 @@ export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSe
 		return this.getOrAddService(Service.TemperatureSensor);
 	}
 
-	public map(propertyName: string, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 		// let o = super(propertyValue,propertyValue);
 		switch (propertyName) {
 			case 'CLITEMP':
-				return { characteristicValue: toCelsius(propertyValue), characteristic: Characteristic.CurrentTemperature, service: this.temperatureSensorService };
+				return { characteristicValue: toCelsius(Number(propertyValue)), characteristic: Characteristic.CurrentTemperature, service: this.temperatureSensorService };
 			case 'BATLVL':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.BatteryLevel, service: this.batteryLevelService };
 			case 'ST':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.Active, service: this.informationService };
 			case 'LUMIN':
-				return { characteristicValue: toLightLevel(propertyValue), characteristic: Characteristic.CurrentAmbientLightLevel, service: this.lightSensorService };
+				return { characteristicValue: toLightLevel(Number(propertyValue)), characteristic: Characteristic.CurrentAmbientLightLevel, service: this.lightSensorService };
 			case 'motionDetected':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.MotionDetected, service: this.motionSensorService };
 		}

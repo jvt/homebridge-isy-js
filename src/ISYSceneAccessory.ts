@@ -4,6 +4,7 @@ import type { ISYScene } from 'isy-nodejs';
 import { InsteonDimmableDevice, InsteonFanDevice, InsteonKeypadButtonDevice, InsteonRelayDevice } from 'isy-nodejs';
 
 import type { Categories } from 'homebridge';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYAccessory } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
@@ -45,7 +46,7 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 	}
 
 	private findLights(): InsteonRelayDevice[] {
-		const members: any[] = Object.values(this.device.members);
+		const members = Object.values(this.device.members);
 		const switchable = members
 			.map((member) => member instanceof InsteonFanDevice ? member.light : member)
 			.filter((member) => member instanceof InsteonRelayDevice);
@@ -58,7 +59,7 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 	// Handles request to set the current powerstate from homekit. Will ignore redundant commands.
 
 	// Mirrors change in the state of the underlying isj-js device object.
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 
 		this.primaryService.getCharacteristic(Characteristic.On).updateValue(this.isOn);
 		if (this.dimmable) {

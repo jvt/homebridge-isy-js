@@ -3,6 +3,7 @@ import './utils';
 import type { Categories } from 'homebridge';
 import type { InsteonLeakSensorDevice } from 'isy-nodejs';
 
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
 
@@ -10,7 +11,7 @@ export class ISYLeakSensorAccessory extends ISYDeviceAccessory<InsteonLeakSensor
 
 	// Handles the identify command.
 	// Translates the state of the underlying device object into the corresponding homekit compatible state
-	public map(propertyName: any, propertyValue: any)  {
+	public map(propertyName: string, propertyValue: PropertyValue)  {
 		if (propertyName === 'ST') {
 			return { characteristicValue: propertyValue == 0 ? Characteristic.LeakDetected.LEAK_DETECTED : Characteristic.LeakDetected.LEAK_NOT_DETECTED, characteristic: Characteristic.LeakDetected, service: this.primaryService };
 		}
@@ -18,7 +19,7 @@ export class ISYLeakSensorAccessory extends ISYDeviceAccessory<InsteonLeakSensor
 	}
 
 	// Mirrors change in the state of the underlying isj-js device object.
-	public handlePropertyChange(propertyName: string, value: any,  oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 
 	}

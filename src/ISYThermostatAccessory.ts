@@ -3,56 +3,57 @@ import './utils';
 import type { InsteonThermostatDevice } from 'isy-nodejs';
 import { Props } from 'isy-nodejs';
 
-import type { Categories, CharacteristicValue } from 'homebridge';
+import type { Categories, CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue } from 'homebridge';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, HAP, Service } from './plugin';
 
 // import { Service } from 'homebridge/node_modules/hap-nodejs/dist/lib/Service';
 // import { Characteristic } from 'homebridge/node_modules/hap-nodejs/dist/lib/Characteristic';
 export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostatDevice, Categories.THERMOSTAT> {
-	public toCelsius(temp: number): any {
+	public toCelsius(temp: number): number {
 		return ((temp - 32.0) * 5.0) / 9.0;
 	}
-	public toFahrenheit(temp: number): any {
+	public toFahrenheit(temp: number): number {
 		return Math.round((temp * 9.0) / 5.0 + 32.0);
 	}
-	public getCurrentTemperature(callback: (...any: any[]) => void) {
+	public getCurrentTemperature(callback: CharacteristicGetCallback) {
 		this.logger.info(`Getting Current Temperature - Device says: ${this.device.currentTemperature} says: ${this.toCelsius(this.device.currentTemperature)}`);
 		callback(null, this.toCelsius(this.device.currentTemperature));
 	}
 
-	public getCoolSetPoint(callback: (...any: any[]) => void)  {
+	public getCoolSetPoint(callback: CharacteristicGetCallback)  {
 		this.logger.info(`Getting Cooling Set Point - Device says: ${this.device.coolSetPoint} translation says: ${this.toCelsius(this.device.coolSetPoint)}`);
 		callback(null, this.toCelsius(this.device.coolSetPoint));
 	}
-	public getHeatSetPoint(callback: (...any: any[]) => void)  {
+	public getHeatSetPoint(callback: CharacteristicGetCallback)  {
 		this.logger.info(`Getting Heating Set Point - Device says: ${this.device.heatSetPoint} translation says: ${this.toCelsius(this.device.heatSetPoint)}`);
 		callback(null, this.toCelsius(this.device.heatSetPoint));
 	}
-	public getMode(callback: (...any: any[]) => void) {
+	public getMode(callback: CharacteristicGetCallback) {
 		this.logger.info(`Getting Heating Cooling Mode - Device says: ${this.device.mode}`);
 		callback(null, this.device.mode);
 	}
-	public getOperatingMode(callback: (...any: any[]) => void)  {
+	public getOperatingMode(callback: CharacteristicGetCallback)  {
 		this.logger.info(`Getting Heating Cooling State - Device says: ${this.device.operatingMode}`);
 		callback(null, this.device.operatingMode);
 	}
-	public getFanMode(callback: (...any: any[]) => void) {
+	public getFanMode(callback: CharacteristicGetCallback) {
 		this.logger.info(`Getting Fan State - Device says: ${this.device.fanMode}`);
 		callback(null, this.device.fanMode);
 	}
-	public getHumidity(callback: (...any: any[]) => void) {
+	public getHumidity(callback: CharacteristicGetCallback) {
 		this.logger.info(`Getting Current Rel. Humidity - Device says: ${this.device.humidity}`);
 		callback(null, this.device.humidity);
 	}
-	public map(propertyName: any, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 		if (propertyName === Props.Status) {
-			return { characteristicValue: this.toCelsius(propertyValue), characteristic: Characteristic.CurrentTemperature, service: this.primaryService };
+			return { characteristicValue: this.toCelsius(Number(propertyValue)), characteristic: Characteristic.CurrentTemperature, service: this.primaryService };
 		}
 		return super.map(propertyName, propertyValue);
 	}
 	// Mirrors change in the state of the underlying isy-nodejs device object.
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		switch (propertyName) {
 			case Props.Climate.Temperature:
@@ -105,35 +106,35 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		//   .on(HAP.CharacteristicEventTypes.SET, this.setThermostatRotationSpeed.bind(this));
 
 	}
-	public setCoolSetPoint(temp: CharacteristicValue, callback: (...any: any[]) => void) {
+	public setCoolSetPoint(temp: CharacteristicValue, callback: CharacteristicSetCallback) {
 		this.logger.info(`Sending command to set cool set point (pre-translate) to: ${temp}`);
 		const newSetPoint = this.toFahrenheit(Number(temp));
 		this.logger.info(`Sending command to set cool set point to: ${newSetPoint}`);
 		if (Math.abs(newSetPoint - this.device.coolSetPoint) >= 1) {
-			this.device.updateCoolSetPoint(newSetPoint).handleWith(callback);
+			this.device.updateCoolSetPoint(newSetPoint as unknown as string).handleWith(callback);
 		} else {
 			this.logger.info(`Command does not change actual set point`);
 			callback();
 		}
 	}
-	public setHeatSetPoint(temp: CharacteristicValue, callback: (...any: any[]) => void) {
+	public setHeatSetPoint(temp: CharacteristicValue, callback: CharacteristicSetCallback) {
 		this.logger.info(`Sending command to set heat set point (pre-translate) to: ${temp}`);
 		const newSetPoint = this.toFahrenheit(Number(temp));
 		this.logger.info(`Sending command to set heat set point to: ${newSetPoint}`);
 		if (Math.abs(newSetPoint - this.device.heatSetPoint) >= 1) {
 			this.device
-				.updateHeatSetPoint(newSetPoint).handleWith(callback);
+				.updateHeatSetPoint(newSetPoint as unknown as string).handleWith(callback);
 		} else {
 			this.logger.info(`Command does not change actual set point`);
 			callback();
 		}
 	}
-	public setHeatingCoolingMode(mode: any, callback: (...any: any[]) => void) {
+	public setHeatingCoolingMode(mode: CharacteristicValue, callback: CharacteristicSetCallback) {
 		this.logger.info(`Sending command to set heating/cooling mode (pre-translate) to: ${mode}`);
 		// this.logger.info("THERM: " + this.device.name + " Sending command to set cool set point to: " + newSetPoint);
 		if (mode !== this.device.mode) {
 			this.device
-				.updateMode(mode).handleWith(callback);
+				.updateMode(mode as unknown as string).handleWith(callback);
 		} else {
 			this.logger.info(`Command does not change actual mode`);
 			callback();

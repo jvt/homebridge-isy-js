@@ -3,6 +3,7 @@ import './utils';
 import type { InsteonOnOffOutletDevice, InsteonOutletDevice } from 'isy-nodejs';
 
 import type { Categories, Service as HAPService } from 'homebridge';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
 
@@ -25,7 +26,7 @@ export class ISYOnOffOutletAccessory extends ISYDeviceAccessory<InsteonOnOffOutl
 
 	}
 
-	public map(propertyName: string, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 		if (propertyName === 'outlet1.ST') {
 			return { characteristicValue: propertyValue, characteristic: Characteristic.On, service: this.outlet1Service };
 		} else if (propertyName === 'outlet2.ST') {
@@ -38,10 +39,10 @@ export class ISYOnOffOutletAccessory extends ISYDeviceAccessory<InsteonOnOffOutl
 		super.setupServices();
 
 		this.outlet1Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet1.updateIsOn(value as boolean));
-		this.outlet1Service.getCharacteristic(Characteristic.On).onGet(() => this.outlet1.isOn);
+		this.outlet1Service.getCharacteristic(Characteristic.On).onGet(() => this.device.outlet1.isOn);
 		this.outlet1Service.getCharacteristic(Characteristic.OutletInUse).onGet(() => true);
 		this.outlet2Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet2.updateIsOn(value as boolean));
-		this.outlet2Service.getCharacteristic(Characteristic.On).onGet(() => this.outlet2.isOn);
+		this.outlet2Service.getCharacteristic(Characteristic.On).onGet(() => this.device.outlet2.isOn);
 		this.outlet2Service.getCharacteristic(Characteristic.OutletInUse).onGet(() => true);
 	}
 }
@@ -54,9 +55,9 @@ export class ISYOutletAccessory extends ISYDeviceAccessory<InsteonOutletDevice, 
 	// there is no way to deterine this through the isy.
 
 	// Mirrors change in the state of the underlying isj-js device object.
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
-		this.outletService.updateCharacteristic(Characteristic.On, this.device.isOn);
+		this.primaryService.updateCharacteristic(Characteristic.On, this.device.isOn);
 	}
 	// Returns the set of services supported by this object.
 	public setupServices() {

@@ -1,22 +1,23 @@
 import './utils';
 
-import type { Categories } from 'homebridge';
+import type { Categories, CharacteristicSetCallback, CharacteristicValue, Service as HAPService } from 'homebridge';
 import type { ELKAlarmPanelDevice } from 'isy-nodejs';
 
 import { AlarmMode } from 'isy-nodejs/lib/Devices/Elk/ElkAlarmPanelDevice';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYAccessory } from './ISYAccessory';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice, Categories.ALARM_SYSTEM> {
-	public alarmPanelService: any;
+	public alarmPanelService!: HAPService;
 
 	// Handles the request to set the alarm target state
-	public setAlarmTargetState(targetStateHK: any, callback: () => void) {
+	public setAlarmTargetState(targetStateHK: CharacteristicValue, callback: CharacteristicSetCallback) {
 		this.logger.info(`ALARMSYSTEM: ${this.device.name} Sending command to set alarm panel state to: ${targetStateHK}`);
 		const targetState = this.translateHKToAlarmTargetState(targetStateHK);
 		this.logger.info(`ALARMSYSTEM: ${this.device.name} Would send the target state of: ${targetState}`);
 		if (this.device.getAlarmMode() !== targetState) {
-			this.device.sendSetAlarmModeCommand(targetState.toString());
+			this.device.sendSetAlarmModeCommand(targetState.toString()).handleWith(callback);
 		} else {
 			this.logger.info(`ALARMSYSTEM: ${this.device.name} Redundant command, already in that state.`);
 			callback();
@@ -61,7 +62,7 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 		}
 	}
 	// Translates the homekit version of the alarm target state into the appropriate elk alarm panel state
-	public translateHKToAlarmTargetState(state: number) {
+	public translateHKToAlarmTargetState(state: CharacteristicValue) {
 		if (state === Characteristic.SecuritySystemTargetState.STAY_ARM) {
 			return AlarmMode.STAY;
 		} else if (state === Characteristic.SecuritySystemTargetState.AWAY_ARM) {
@@ -81,7 +82,7 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 		callback(null, this.translateAlarmCurrentStateToHK());
 	}
 	// Mirrors change in the state of the underlying isj-js device object.
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		this.logger.info(`ALARMPANEL: ${this.device.name} Source device. Currenty state locally -${this.device.getAlarmStatusAsText()}`);
 		this.logger.info(`ALARMPANEL: ${this.device.name} Got alarm change notification. Setting HK target state to: ${this.translateAlarmTargetStateToHK()} Setting HK Current state to: ${this.translateAlarmCurrentStateToHK()}`);
@@ -94,9 +95,9 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 
 		this.alarmPanelService = this.getOrAddService(Service.SecuritySystem);
 		this.primaryService = this.alarmPanelService;
-		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on('set', this.setAlarmTargetState.bind(this));
-		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on('get', this.getAlarmTargetState.bind(this));
-		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemCurrentState).on('get', this.getAlarmCurrentState.bind(this));
+		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on(HAP.CharacteristicEventTypes.SET, this.setAlarmTargetState.bind(this));
+		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on(HAP.CharacteristicEventTypes.GET, this.getAlarmTargetState.bind(this));
+		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemCurrentState).on(HAP.CharacteristicEventTypes.GET, this.getAlarmCurrentState.bind(this));
 
 	}
 }

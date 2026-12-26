@@ -1,6 +1,6 @@
 import { writeFile } from 'fs';
-import type { API, APIEvent, DynamicPlatformPlugin, Logging, PlatformAccessory } from 'homebridge';
-import type { ISYDevice, ISYNode } from 'isy-nodejs';
+import type { API, APIEvent, Categories, DynamicPlatformPlugin, Logging, PlatformAccessory } from 'homebridge';
+import type { Family, ISYDevice, ISYNode } from 'isy-nodejs';
 import { ELKAlarmPanelDevice, InsteonDimmableDevice, InsteonDoorWindowSensorDevice, InsteonFanDevice, InsteonKeypadDimmerDevice, InsteonLeakSensorDevice, InsteonLockDevice, InsteonMotionSensorDevice, InsteonOutletDevice, InsteonRelayDevice, InsteonSmokeSensorDevice, InsteonThermostatDevice, ISY, VariableType } from 'isy-nodejs';
 import type { DeviceConfig, PlatformConfig } from '../typings/config';
 import type { ISYAccessory } from './ISYAccessory';
@@ -22,6 +22,8 @@ import { PlatformName, PluginName } from './plugin';
 import './utils';
 import { cleanConfig, clone, describeError, isKnown, isMatch } from './utils';
 
+type AnyAccessory = ISYAccessory<ISYNode, Categories>;
+
 const DEFAULT_COMMAND_TIMEOUT = 10000;
 const MAX_COMMAND_TIMEOUT = 60000;
 const RELAY_NODE_DEF = 'RelayLampSwitch';
@@ -39,7 +41,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	public homebridge: API;
 	public static Instance: ISYPlatform;
 	public accessories: PlatformAccessory[] = [];
-	public accessoriesWrappers: Map<string, ISYAccessory<any, any>> = new Map<string, ISYAccessory<any, any>>();
+	public accessoriesWrappers: Map<string, AnyAccessory> = new Map<string, AnyAccessory>();
 	public accessoriesToRegister: PlatformAccessory[] = [];
 	public accessoriesToConfigure: Map<string, PlatformAccessory> = new Map<string, PlatformAccessory>();
 	public deviceConfigMap: Map<string, DeviceConfig[]> = new Map<string, DeviceConfig[]>();
@@ -155,7 +157,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	}
 
 	public getGarageEntry(address: string) {
-		return this.config.garageDoors?.find((garageEntry: any) => garageEntry?.address === address) ?? null;
+		return this.config.garageDoors?.find((garageEntry) => garageEntry?.address === address) ?? null;
 	}
 	public renameDeviceIfNeeded(device: ISYNode) {
 		const deviceAddress = device.address;
@@ -217,7 +219,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 	// Calls the isy-nodejs library, retrieves the list of devices, and maps them to appropriate ISYXXXXAccessory devices.
 	public async createAccessories() {
 		await this.isy.initialize(() => true);
-		const results: Array<ISYAccessory<any, any>> = [];
+		const results: AnyAccessory[] = [];
 		this.log(`Accessories to configure: ${this.accessoriesToConfigure.size}`);
 		const deviceList = this.isy.deviceList;
 		this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
@@ -305,7 +307,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 		};
 	}
 
-	private switchesOwnLoad(device: ISYDevice<any>): boolean {
+	private switchesOwnLoad(device: ISYDevice<Family>): boolean {
 		return device instanceof InsteonRelayDevice && (device.nodeDefId?.startsWith(RELAY_NODE_DEF) ?? false);
 	}
 
@@ -317,7 +319,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 		}
 	}
 
-	private createGarageDoor(device: ISYDevice<any>): ISYGarageDoorAccessory | null {
+	private createGarageDoor(device: ISYDevice<Family>): ISYGarageDoorAccessory | null {
 		const garageInfo = this.getGarageEntry(device.address);
 		if (!garageInfo) {
 			return null;
@@ -326,7 +328,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 		return new ISYGarageDoorAccessory(device as InsteonRelayDevice, relayDevice as InsteonRelayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
 	}
 
-	public createAccessory(device: ISYDevice<any>): ISYAccessory<any, any> | null {
+	public createAccessory(device: ISYDevice<Family>): AnyAccessory | null {
 
 		if (device instanceof InsteonKeypadDimmerDevice) {
 			return new ISYKeypadDimmerAccessory(device, this);

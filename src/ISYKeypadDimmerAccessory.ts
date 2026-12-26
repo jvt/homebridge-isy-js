@@ -4,6 +4,7 @@ import './utils';
 
 
 import { Characteristic, generate, HAP, Service } from './plugin';
+import type { PropertyValue } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 
 export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> extends ISYDimmableAccessory<T> {
@@ -17,7 +18,7 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 	}
 	// Handles the identify command
 	// Handles request to set the current powerstate from homekit. Will ignore redundant commands.
-	public map(propertyName: keyof T, propertyValue: any) {
+	public map(propertyName: keyof T, propertyValue: PropertyValue) {
 		const o = super.map(propertyName, propertyValue);
 		if (o) {
 			o.characteristic = Characteristic.Brightness;
