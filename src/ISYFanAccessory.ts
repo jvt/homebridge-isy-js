@@ -62,7 +62,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 			return States.Off;
 		} else {
 
-			return super.convertFrom(characteristic as unknown as HB.Characteristic, value);
+			return super.convertFrom(characteristic, value);
 		}
 	}
 	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
@@ -82,8 +82,8 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 		this.fanService = fanService;
 		if (this.device.light) {
 			const lightService = this.getOrAddService(Service.Lightbulb);
-			lightService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.light.updateIsOn, this.device.light)).onGet((() => this.device.light.isOn).bind(this));
-			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.light.updateBrightnessLevel, this.device.light)).onGet(() => this.known(this.device.light.brightnessLevel));
+			lightService.getCharacteristic(Characteristic.On).onSet(this.bind((value) => this.device.light.updateIsOn(Boolean(value)))).onGet((() => this.device.light.isOn).bind(this));
+			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.bind((value) => this.device.light.updateBrightnessLevel(Number(value)))).onGet(() => this.known(this.device.light.brightnessLevel));
 			this.lightService = lightService;
 		}
 

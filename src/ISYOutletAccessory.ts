@@ -65,7 +65,7 @@ export class ISYOutletAccessory extends ISYDeviceAccessory<InsteonOutletDevice, 
 		const outletService = this.getOrAddService(Service.Outlet);
 
 		this.primaryService = outletService;
-		outletService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.updateIsOn));
+		outletService.getCharacteristic(Characteristic.On).onSet(this.bind((value) => this.device.updateIsOn(Boolean(value))));
 		outletService.getCharacteristic(Characteristic.On).onGet(() => this.device.isOn);
 		outletService.getCharacteristic(Characteristic.OutletInUse).onGet(() => true); /*Insteon Outlets Do not report this*/
 

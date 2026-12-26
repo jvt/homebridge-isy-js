@@ -33,9 +33,9 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	private readonly commandTimeout: number;
 	private lastCommand: Promise<void> = Promise.resolve();
 
-	public bind(func: (...args: never[]) => Promise<unknown>, target: ISYNode = this.device): CharacteristicSetHandler {
-		return (...args: unknown[]) => {
-			const command = this.lastCommand.then(() => func.apply(target, args as never[])).then(() => {
+	public bind(send: (value: CharacteristicValue) => Promise<unknown>): CharacteristicSetHandler {
+		return (value) => {
+			const command = this.lastCommand.then(() => send(value)).then(() => {
 				this.device.scenes?.forEach((scene: ISYScene) => scene.recalculateState());
 			});
 			this.lastCommand = settled(command, this.commandTimeout);
@@ -89,8 +89,8 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.platformAccessory.on('identify', () => this.identify.bind(this));
 	}
 
-	public getOrAddService(service: WithUUID<new () => HB.Service>): HB.Service {
-		return this.platformAccessory.getService(service as unknown as WithUUID<typeof HB.Service>) ?? this.platformAccessory.addService(new service());
+	public getOrAddService(service: WithUUID<typeof HB.Service> & (new () => HB.Service)): HB.Service {
+		return this.platformAccessory.getService(service) ?? this.platformAccessory.addService(new service());
 	}
 
 	public setupServices() {

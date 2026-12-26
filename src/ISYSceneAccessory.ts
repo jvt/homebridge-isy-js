@@ -74,14 +74,14 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 
 		if (this.dimmable) {
 			this.primaryService = this.getOrAddService(Service.Lightbulb);
-			this.primaryService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.updateBrightnessLevel)).onGet(() => this.brightnessLevel);
+			this.primaryService.getCharacteristic(Characteristic.Brightness).onSet(this.bind((value) => this.device.updateBrightnessLevel(Number(value)))).onGet(() => this.brightnessLevel);
 
 		} else {
 			this.primaryService = this.getOrAddService(Service.Switch);
 		}
 		this.primaryService
 			.getCharacteristic(Characteristic.On)
-			.onGet(() => this.isOn).onSet(this.bind(this.device.updateIsOn));
+			.onGet(() => this.isOn).onSet(this.bind((value) => this.device.updateIsOn(Boolean(value))));
 
 	}
 }

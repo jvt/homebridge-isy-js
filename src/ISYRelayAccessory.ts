@@ -40,7 +40,7 @@ export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAc
 	public setupServices() {
 		super.setupServices();
 		this.primaryService = this.getOrAddService(Service.Switch);
-		this.primaryService.getCharacteristic(Characteristic.On).onGet(() => this.device.isOn).onSet(this.bind(this.device.updateIsOn));
+		this.primaryService.getCharacteristic(Characteristic.On).onGet(() => this.device.isOn).onSet(this.bind((value) => this.device.updateIsOn(Boolean(value))));
 
 	}
 }
