@@ -1,9 +1,9 @@
 import type * as HB from 'homebridge';
-import type { CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Logging, LogLevel, WithUUID } from 'homebridge';
+import type { CharacteristicGetCallback, CharacteristicSetCallback, Logging, LogLevel, WithUUID } from 'homebridge';
 import type { ISYNode } from 'isy-nodejs';
 import { Family, ISYDevice } from 'isy-nodejs';
 import type { LoggerLike } from 'isy-nodejs/lib/Utils';
-import type { DeviceConfig, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
+import type { DeviceConfig, DeviceFilterRule, PlatformConfig } from '../typings/config';
 import { matchesFunction } from './deviceFunction';
 import { ISYPlatform } from './ISYPlatform';
 
@@ -60,7 +60,7 @@ export function cleanConfig(config: PlatformConfig) {
 	config.devices = (config.devices ?? []).filter(Boolean);
 	if (!config.includeAllScenes && config.includeAllScenes !== undefined) {
 		if (config.includedScenes) {
-			for (const i of config.includedScenes as string[]) {
+			for (const i of config.includedScenes) {
 
 				config.devices.push(
 					{
@@ -71,7 +71,7 @@ export function cleanConfig(config: PlatformConfig) {
 						},
 						exclude: false,
 
-					} as DeviceConfig,
+					},
 				);
 			}
 		}
@@ -85,19 +85,13 @@ export function cleanConfig(config: PlatformConfig) {
 				},
 				exclude: true,
 
-			} as DeviceConfig,
+			},
 		);
 	}
 	if (config.ignoreDevices) {
-		for (const i of (config.ignoreDevices as IgnoreDeviceRule[]).filter(Boolean)) {
+		for (const i of config.ignoreDevices.filter(Boolean)) {
 
-			const l = {
-				filter:
-					{
-
-					} as DeviceFilterRule,
-				exclude: true,
-			} as DeviceConfig & { filter: DeviceFilterRule };
+			const l: DeviceConfig & { filter: DeviceFilterRule } = { filter: {}, exclude: true };
 			if (i.nameContains && i.nameContains !== '') {
 				l.filter.name = i.nameContains;
 				l.filter.filterType = 'name';
@@ -128,17 +122,8 @@ export function cleanConfig(config: PlatformConfig) {
 		config.ignoreDevices = undefined;
 	}
 	if (config.renameDevices) {
-		for (const i of (config.renameDevices as RenameDeviceRule[]).filter(Boolean)) {
-			const r = {
-				filter:
-				{
-
-				},
-
-				exclude: false,
-				newName: i.newName,
-
-			} as DeviceConfig & { filter: DeviceFilterRule };
+		for (const i of config.renameDevices.filter(Boolean)) {
+			const r: DeviceConfig & { filter: DeviceFilterRule } = { filter: {}, exclude: false, newName: i.newName };
 			if (i.name && i.name !== '') {
 				r.filter.name = i.name;
 				r.filter.filterType = 'name';
@@ -232,8 +217,8 @@ export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 
 }
 
-Promise.prototype.handleWith = async function <T extends CharacteristicValue>(callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void> {
-	return (this as Promise<T>).then((value) => {
+Promise.prototype.handleWith = async function (callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void> {
+	return this.then((value) => {
 		callback(null, value);
 	}, (msg) => {
 		callback(new Error(msg), msg);

@@ -132,7 +132,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		if (property instanceof Characteristic) {
 			return this.convertFrom(property, value);
 		} else {
-			return this.convertTo(property as keyof T, value);
+			return this.convertTo(property, value);
 							}
 	}
 

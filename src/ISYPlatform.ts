@@ -1,5 +1,6 @@
 import { writeFile } from 'fs';
-import type { API, APIEvent, Categories, DynamicPlatformPlugin, Logging, PlatformAccessory } from 'homebridge';
+import { APIEvent } from 'homebridge';
+import type { API, Categories, DynamicPlatformPlugin, Logging, PlatformAccessory } from 'homebridge';
 import type { Family, ISYDevice, ISYNode } from 'isy-nodejs';
 import { ELKAlarmPanelDevice, InsteonDimmableDevice, InsteonDoorWindowSensorDevice, InsteonFanDevice, InsteonKeypadDimmerDevice, InsteonLeakSensorDevice, InsteonLockDevice, InsteonMotionSensorDevice, InsteonOutletDevice, InsteonRelayDevice, InsteonSmokeSensorDevice, InsteonThermostatDevice, ISY, VariableType } from 'isy-nodejs';
 import type { DeviceConfig, PlatformConfig } from '../typings/config';
@@ -69,7 +70,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		this.keepFolderOutOfSpokenName();
 		const p = this.createAccessories().catch((error) => this.log.error('Could not load the ISY devices:', describeError(error)));
 
-		homebridge.on('didFinishLaunching' as APIEvent.DID_FINISH_LAUNCHING, async () => {
+		homebridge.on(APIEvent.DID_FINISH_LAUNCHING, async () => {
 			this.log('Homebridge Launched');
 			await p;
 			this.log('ISY API Initialized');
@@ -325,7 +326,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 			return null;
 		}
 		const relayDevice = this.isy.getDevice(`${device.address.slice(0, -1)}2`);
-		return new ISYGarageDoorAccessory(device as InsteonRelayDevice, relayDevice as InsteonRelayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
+		return new ISYGarageDoorAccessory(device, relayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
 	}
 
 	public createAccessory(device: ISYDevice<Family>): AnyAccessory | null {

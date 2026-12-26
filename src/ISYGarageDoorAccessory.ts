@@ -1,19 +1,19 @@
 import type { Categories, CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue } from 'homebridge';
-import type { InsteonRelayDevice } from 'isy-nodejs';
+import type { Family, ISYDevice } from 'isy-nodejs';
 
 import type { PropertyValue } from './ISYAccessory';
 import { ISYAccessory } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 
-export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Categories.GARAGE_DOOR_OPENER> {
+export class ISYGarageDoorAccessory extends ISYAccessory<ISYDevice<Family>, Categories.GARAGE_DOOR_OPENER> {
 	public timeToOpen: number;
-	public relayDevice: InsteonRelayDevice;
+	public relayDevice: ISYDevice<Family>;
 	public alternate: boolean;
 	public targetGarageState: CharacteristicValue;
 	public currentGarageState: CharacteristicValue;
 
-	constructor(sensorDevice: InsteonRelayDevice, relayDevice: InsteonRelayDevice, name: string, timeToOpen: number, alternate: boolean | undefined, platform: ISYPlatform) {
+	constructor(sensorDevice: ISYDevice<Family>, relayDevice: ISYDevice<Family>, name: string, timeToOpen: number, alternate: boolean | undefined, platform: ISYPlatform) {
 		super(sensorDevice, platform);
 		this.timeToOpen = timeToOpen;
 		this.relayDevice = relayDevice;
