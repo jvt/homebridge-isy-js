@@ -1,7 +1,6 @@
 
-import type { Categories } from 'homebridge';
-import { InsteonDimmableDevice } from 'isy-nodejs';
-import { ISYPlatform } from './ISYPlatform';
+import type { InsteonDimmableDevice } from 'isy-nodejs';
+import type { ISYPlatform } from './ISYPlatform';
 import { ISYRelayAccessory } from './ISYRelayAccessory';
 import { Characteristic, HAP, Service } from './plugin';
 import './utils';
@@ -31,7 +30,7 @@ export class ISYDimmableAccessory<T extends InsteonDimmableDevice> extends ISYRe
 
 	// Returns the set of services supported by this object.
 	public setupServices() {
-		const s = super.setupServices();
+		super.setupServices();
 
 		this.platformAccessory.removeService(this.primaryService);
 		this.primaryService = this.getOrAddService(Service.Lightbulb);

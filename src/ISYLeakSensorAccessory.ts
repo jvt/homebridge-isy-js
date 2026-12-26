@@ -1,7 +1,7 @@
 import './utils';
 
 import type { Categories } from 'homebridge';
-import { InsteonDoorWindowSensorDevice, InsteonLeakSensorDevice } from 'isy-nodejs';
+import type { InsteonLeakSensorDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';

@@ -1,5 +1,5 @@
 import type { Categories } from 'homebridge';
-import { InsteonLockDevice } from 'isy-nodejs';
+import type { InsteonLockDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, HAP, Service } from './plugin';

@@ -1,5 +1,5 @@
 import type { Categories } from 'homebridge';
-import { InsteonRelayDevice } from 'isy-nodejs';
+import type { InsteonRelayDevice } from 'isy-nodejs';
 
 import { ISYAccessory } from './ISYAccessory';
 import { Characteristic, HAP, Service } from './plugin';
@@ -28,7 +28,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		}
 	}
 	public getSensorState() {
-		let openState = this.alternate ? 0 : 100;
+		const openState = this.alternate ? 0 : 100;
 		return this.device.ST == openState;
 	}
 	// Handles an identify request
@@ -43,7 +43,6 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 	}
 	// Handles a set to the target lock state. Will ignore redundant commands.
 	public setTargetDoorState(targetState, callback) {
-		const that = this;
 		if (targetState === this.targetGarageState) {
 			this.logger.info('GARAGE: Ignoring redundant set of target state');
 			callback();
@@ -61,14 +60,14 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 				this.logger.info(`GARAGE: Current state is closed and target is open. Changing state to opening and sending command`);
 				this.primaryService.setCharacteristic(Characteristic.CurrentDoorState, Characteristic.CurrentDoorState.OPENING);
 				this.sendGarageDoorCommand(callback);
-				setTimeout(that.completeOpen.bind(that), that.timeToOpen);
+				setTimeout(this.completeOpen.bind(this), this.timeToOpen);
 				return;
 			}
 		} else if (this.currentGarageState === Characteristic.CurrentDoorState.OPENING) {
 			if (targetState === Characteristic.TargetDoorState.CLOSED) {
 				this.logger.info(`GARAGE: ${this.device.name} Current state is opening and target is closed. Sending command and changing state to closing`);
 				this.primaryService.setCharacteristic(Characteristic.CurrentDoorState, Characteristic.CurrentDoorState.CLOSING);
-				this.sendGarageDoorCommand(() => setTimeout(() => that.sendGarageDoorCommand(callback), 3000));
+				this.sendGarageDoorCommand(() => setTimeout(() => this.sendGarageDoorCommand(callback), 3000));
 				return;
 			}
 		} else if (this.currentGarageState === Characteristic.CurrentDoorState.CLOSING) {
@@ -76,8 +75,8 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 				this.logger.info(`GARAGE: ${this.device.name} Current state is closing and target is open. Sending command and setting timeout to complete`);
 				this.primaryService.setCharacteristic(Characteristic.CurrentDoorState, Characteristic.CurrentDoorState.OPENING);
 				this.sendGarageDoorCommand(() => {
-					setTimeout(() => that.sendGarageDoorCommand(callback), 3000);
-					setTimeout(that.completeOpen.bind(that), that.timeToOpen);
+					setTimeout(() => this.sendGarageDoorCommand(callback), 3000);
+					setTimeout(this.completeOpen.bind(this), this.timeToOpen);
 				});
 			}
 		}

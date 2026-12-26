@@ -1,6 +1,6 @@
 
 import type { Categories } from 'homebridge';
-import { InsteonSmokeSensorDevice } from 'isy-nodejs';
+import type { InsteonSmokeSensorDevice } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
 export class ISYSmokeSensorAccessory extends ISYDeviceAccessory<InsteonSmokeSensorDevice, Categories.SENSOR> {

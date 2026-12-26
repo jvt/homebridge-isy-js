@@ -1,6 +1,7 @@
 import './utils';
 
-import { InsteonDimmableDevice, InsteonFanDevice, InsteonKeypadButtonDevice, InsteonRelayDevice, ISYScene } from 'isy-nodejs';
+import type { ISYScene } from 'isy-nodejs';
+import { InsteonDimmableDevice, InsteonFanDevice, InsteonKeypadButtonDevice, InsteonRelayDevice } from 'isy-nodejs';
 
 import type { Categories } from 'homebridge';
 import { ISYAccessory } from './ISYAccessory';
@@ -45,9 +46,7 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 	}
 
 	// Handles the identify command
-	public identify() {
-		const that = this;
-	}
+	public identify() {}
 	// Handles request to set the current powerstate from homekit. Will ignore redundant commands.
 
 	// Mirrors change in the state of the underlying isj-js device object.

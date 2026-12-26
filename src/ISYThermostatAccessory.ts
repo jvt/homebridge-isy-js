@@ -1,6 +1,7 @@
 import './utils';
 
-import { InsteonThermostatDevice, Props } from 'isy-nodejs';
+import type { InsteonThermostatDevice } from 'isy-nodejs';
+import { Props } from 'isy-nodejs';
 
 import type { Categories } from 'homebridge';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';

@@ -1,10 +1,10 @@
 
 import type * as HB from 'homebridge';
 import type { CharacteristicValue, Logging, WithUUID } from 'homebridge';
-import { Controls, Family, ISYNode, ISYScene } from 'isy-nodejs';
-import { ISYPlatform } from './ISYPlatform';
+import type { ISYNode, ISYScene } from 'isy-nodejs';
+import { Controls, Family } from 'isy-nodejs';
+import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, generate, PlatformAccessory, Service } from './plugin';
-import { PlatformName } from './plugin';
 import { settled } from './utils';
 
 const COMMAND_TIMEOUT = 10000;

@@ -1,11 +1,13 @@
 import type * as HB from 'homebridge';
 import type { CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Logging, WithUUID } from 'homebridge';
-import { Family, ISYDevice, ISYNode, ISYScene } from 'isy-nodejs';
+import type { ISYNode } from 'isy-nodejs';
+import { Family, ISYDevice } from 'isy-nodejs';
 import type { LoggerLike } from 'isy-nodejs/lib/Utils';
-import { DeviceConfig, DeviceConfigDetail, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
+import type { DeviceConfig, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
 import { ISYPlatform } from './ISYPlatform';
 
 declare global {
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	interface Promise<T> {
 		handleWith(callback: (...arg: any) => void): Promise<void>;
 	}
