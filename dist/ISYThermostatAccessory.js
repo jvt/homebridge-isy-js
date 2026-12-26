@@ -42,6 +42,12 @@ class ISYThermostatAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
         this.logger.info(`Getting Current Rel. Humidity - Device says: ${this.device.humidity}`);
         callback(null, this.device.humidity);
     }
+    map(propertyName, propertyValue) {
+        if (propertyName === isy_nodejs_1.Props.Status) {
+            return { characteristicValue: this.toCelsius(propertyValue), characteristic: plugin_1.Characteristic.CurrentTemperature, service: this.primaryService };
+        }
+        return super.map(propertyName, propertyValue);
+    }
     // Mirrors change in the state of the underlying isy-nodejs device object.
     handlePropertyChange(propertyName, value, oldValue, formattedValue) {
         super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
@@ -53,7 +59,7 @@ class ISYThermostatAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
                 this.primaryService.getCharacteristic(plugin_1.Characteristic.CoolingThresholdTemperature).updateValue(this.toCelsius(this.device.coolSetPoint));
                 break;
             case isy_nodejs_1.Props.Climate.HeatSetPoint:
-                this.primaryService.getCharacteristic(plugin_1.Characteristic.CoolingThresholdTemperature).updateValue(this.toCelsius(this.device.heatSetPoint));
+                this.primaryService.getCharacteristic(plugin_1.Characteristic.HeatingThresholdTemperature).updateValue(this.toCelsius(this.device.heatSetPoint));
                 break;
             case isy_nodejs_1.Props.Climate.OperatingMode:
                 this.primaryService.getCharacteristic(plugin_1.Characteristic.CurrentHeatingCoolingState).updateValue(this.device.operatingMode);
