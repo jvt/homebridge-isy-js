@@ -1,5 +1,32 @@
 # Change Log
 
+## 0.7.0 (12-26-2026)
+
+### Upgrading
+
+- Accessory names can change. Devices with ISY notes but no Spoken value now use their own name, for example "Den Kitchen Island Light" instead of "Den Kitchen".
+- The bottom half of a dual on/off outlet appears as a new accessory.
+
+### New
+
+- Device rules can use a custom JavaScript function to choose which devices and scenes they match, for example `device.spokenName` to show only devices with a Spoken value in their ISY notes. Choose "Custom Function" in the settings form, or set `filterType` to `function` in the config. Only use code you trust, because it runs with the same access as Homebridge.
+- Node 26 support.
+- Garage doors have their own section in the settings form.
+
+### Settings form fixes
+
+- Filter value fields now show in the current Homebridge UI.
+- Saving the form unchanged no longer hides every device. The default is now "Exposed by Default".
+- Saving the form no longer deletes the garage door settings.
+
+### Other fixes
+
+- The bottom half of a dual on/off outlet is now added.
+- Outlets no longer throw an error each time their state changes.
+- Arming or disarming an Elk alarm panel from HomeKit no longer waits until it times out.
+- Motion Sensor II light levels are no longer sent as a temperature.
+- The plugin starts on an ISY with no variables.
+
 ## 0.6.1 (12-26-2026)
 
 ### New

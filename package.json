@@ -1,7 +1,7 @@
 {
   "name": "homebridge-isy-plus",
   "displayName": "Homebridge ISY",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Homebridge plugin for ISY series of home controllers from Universal Devices, Inc.",
   "note": "",
   "main": "dist/plugin.js",
