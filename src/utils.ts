@@ -80,7 +80,6 @@ export function cleanConfig(config: PlatformConfig) {
 			{
 				filter:
 				{
-					// tslint:disable-next-line: quotemark
 					filterType: 'family',
 					family: 'Scene' as any,
 
@@ -161,12 +160,6 @@ export function cleanConfig(config: PlatformConfig) {
 	return config;
 }
 
-
-
-// tslint:disable-next-line: no-namespace
-
-// tslint:disable-next-line: no-namespace
-
 export function onSet<T extends CharacteristicValue>(character: HB.Characteristic, func: (arg: T) => Promise<any>, converter?: (char: WithUUID<HB.Characteristic>, arg: CharacteristicValue) => any): HB.Characteristic {
 	let tfunc = func;
 	if (converter) {
@@ -215,7 +208,6 @@ export function onGet<T extends CharacteristicValue>(character: HB.Characteristi
 
 type T = typeof Characteristic;
 
-// tslint:disable-next-line: new-parens
 export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance: HB.Characteristic, characteristic?: K)
 {
 	return instance instanceof characteristic || instance.UUID === characteristic.UUID;
@@ -246,12 +238,10 @@ declare module 'homebridge/lib/platformAccessory' {
 }
 
 declare module 'homebridge/lib/logger' {
-	// tslint:disable-next-line: no-empty-interface
 	export interface Logger extends LoggerLike {
 
 	}
 
-	// tslint:disable-next-line: no-empty-interface
 	export interface Logging extends LoggerLike {
 
 	}
@@ -336,8 +326,6 @@ export function wire(logger: Logging) {
 	}).bind(logger);
 
 }
-
-// tslint:disable-next-line: only-arrow-functions
 
 // (service.Service.prototype as any).changeCharacteristic = (name: WithUUID<typeof Characteristic>, value: CharacteristicValue) => {
 
