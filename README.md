@@ -111,7 +111,7 @@ Put the value in a field with the same name as the `filterType`. You can add `la
 
 - If one rule hides a device and another includes it, the device is included. A rename rule without `"exclude": true` counts as including it.
 - A rule with no `filter` matches everything.
-- A device you hide after it was added to Home stays there until you remove it from Homebridge's cached accessories.
+- A device you hide, or delete from the ISY, is removed from Home the next time Homebridge starts and reaches the ISY. If you bring it back later, Home treats it as new, so its room and automations have to be set up again.
 
 #### Custom function filter
 

@@ -54,6 +54,8 @@ async function startPlatform({ configName = 'testconfig', config = {}, extraNode
 
   const registered = [];
   api.on('registerPlatformAccessories', (accessories) => registered.push(...accessories));
+  const unregistered = [];
+  api.on('unregisterPlatformAccessories', (accessories) => unregistered.push(...accessories));
   const launched = new Promise((resolve) => { api.once('updatePlatformAccessories', resolve); });
 
   const log = createLog();
@@ -69,6 +71,7 @@ async function startPlatform({ configName = 'testconfig', config = {}, extraNode
     log,
     platform,
     registered,
+    unregistered,
     accessories,
     accessory: (address) => {
       const match = accessories.find((candidate) => candidate.address === address);
