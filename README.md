@@ -4,7 +4,7 @@ Note: The npm package has been changed to [homebridge-ISY](https://www.npmjs.com
 
 Fork of homebridge-isy-js by [rodtoll](https://github.com/rodtoll/homebridge-isy-js.git)
 
-[![Build Status](https://api.travis-ci.org/rodtoll/homebridge-isy-js.svg?branch=master)](https://api.travis-ci.org/rodtoll/isy-js.svg?branch=master)
+[![CI](https://github.com/jvt/homebridge-isy-js/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jvt/homebridge-isy-js/actions/workflows/ci.yml)
 
 (C) Rod Toll 2015-2017, Licensed under the MIT-LICENSE.
 
