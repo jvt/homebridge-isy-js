@@ -20,9 +20,21 @@ declare module 'isy-nodejs/lib/Devices/Insteon/InsteonThermostatDevice' {
 	}
 }
 
+const OFF = 0;
+const HEAT = 1;
+const COOL = 2;
+const AUTO = 3;
+const HOMEKIT_MODES = [OFF, HEAT, COOL, AUTO, OFF, AUTO, HEAT, COOL];
+
 export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostatDevice, Categories.THERMOSTAT> {
+	private requestedMode?: number;
+
+	private get mode(): number {
+		return this.requestedMode ?? HOMEKIT_MODES[Number(this.device.mode)] ?? OFF;
+	}
+
 	private get targetSetPoint(): number {
-		return Number(this.device.mode) === Characteristic.TargetHeatingCoolingState.COOL ? this.device.coolSetPoint : this.device.heatSetPoint;
+		return this.mode === COOL ? this.device.coolSetPoint : this.device.heatSetPoint;
 	}
 
 	public map(propertyName: string, propertyValue: PropertyValue) {
@@ -39,19 +51,17 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 				this.primaryService.updateCharacteristic(Characteristic.CurrentTemperature, toCelsius(this.device.currentTemperature));
 				break;
 			case Props.Climate.CoolSetPoint:
-				this.primaryService.updateCharacteristic(Characteristic.CoolingThresholdTemperature, toCelsius(this.device.coolSetPoint));
-				this.pushTargetTemperature();
+				this.pushSetPoints();
 				break;
 			case Props.Climate.HeatSetPoint:
-				this.primaryService.updateCharacteristic(Characteristic.HeatingThresholdTemperature, toCelsius(this.device.heatSetPoint));
-				this.pushTargetTemperature();
+				this.pushSetPoints();
 				break;
 			case Props.Climate.OperatingMode:
 				this.primaryService.updateCharacteristic(Characteristic.CurrentHeatingCoolingState, this.device.operatingMode);
 				break;
 			case Props.Climate.Mode:
-				this.primaryService.updateCharacteristic(Characteristic.TargetHeatingCoolingState, this.device.mode);
-				this.pushTargetTemperature();
+				this.primaryService.updateCharacteristic(Characteristic.TargetHeatingCoolingState, this.mode);
+				this.pushSetPoints();
 				break;
 			case Props.Climate.FanMode:
 				this.primaryService.updateCharacteristic(Characteristic.CurrentFanState, this.device.fanMode);
@@ -84,23 +94,28 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 			.onSet((value) => this.setHeatSetPoint(value));
 		this.primaryService.getCharacteristic(Characteristic.CurrentHeatingCoolingState).onGet(() => this.device.operatingMode);
 		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState)
-			.onGet(() => this.device.mode)
+			.onGet(() => this.mode)
 			.onSet((value) => this.setHeatingCoolingMode(value));
 		this.primaryService.getCharacteristic(Characteristic.CurrentRelativeHumidity).onGet(() => this.device.humidity);
 	}
 
-	private pushTargetTemperature() {
+	private pushSetPoints() {
+		this.primaryService.updateCharacteristic(Characteristic.CoolingThresholdTemperature, toCelsius(this.device.coolSetPoint));
+		this.primaryService.updateCharacteristic(Characteristic.HeatingThresholdTemperature, toCelsius(this.device.heatSetPoint));
 		this.primaryService.updateCharacteristic(Characteristic.TargetTemperature, toCelsius(this.targetSetPoint));
 	}
 
 	private async setTargetTemperature(temp: CharacteristicValue) {
-		switch (Number(this.device.mode)) {
-			case Characteristic.TargetHeatingCoolingState.HEAT:
+		// HomeKit can change the mode in the same request, in either order.
+		await new Promise(setImmediate);
+		switch (this.mode) {
+			case HEAT:
 				return this.setHeatSetPoint(temp);
-			case Characteristic.TargetHeatingCoolingState.COOL:
+			case COOL:
 				return this.setCoolSetPoint(temp);
 			default:
 				this.logger.debug(`Ignoring target temperature ${temp} because ${this.displayName} is not heating or cooling.`);
+				setImmediate(() => this.pushSetPoints());
 		}
 	}
 
@@ -108,6 +123,7 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		const newSetPoint = toFahrenheit(Number(temp));
 		if (Math.abs(newSetPoint - this.device.coolSetPoint) >= 1) {
 			await this.device.updateCoolSetPoint(newSetPoint);
+			setImmediate(() => this.pushSetPoints());
 		}
 	}
 
@@ -115,12 +131,19 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		const newSetPoint = toFahrenheit(Number(temp));
 		if (Math.abs(newSetPoint - this.device.heatSetPoint) >= 1) {
 			await this.device.updateHeatSetPoint(newSetPoint);
+			setImmediate(() => this.pushSetPoints());
 		}
 	}
 
 	private async setHeatingCoolingMode(mode: CharacteristicValue) {
-		if (mode !== this.device.mode) {
+		if (Number(mode) === this.mode) {
+			return;
+		}
+		this.requestedMode = Number(mode);
+		try {
 			await this.device.updateMode(Number(mode));
+		} finally {
+			this.requestedMode = undefined;
 		}
 	}
 }
