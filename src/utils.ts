@@ -178,6 +178,17 @@ export function onSet<T extends CharacteristicValue>(character: HB.Characteristi
 	return character.on(CharacteristicEventTypes.SET, cfunc);
 }
 
+export function settled(promise: Promise<any>, timeout: number): Promise<void> {
+	return new Promise((resolve) => {
+		const timer = setTimeout(resolve, timeout);
+		const finish = () => {
+			clearTimeout(timer);
+			resolve();
+		};
+		promise.then(finish, finish);
+	});
+}
+
 export function toCelsius(temp: number): any {
 	return ((temp - 32.0) * 5.0) / 9.0;
 }

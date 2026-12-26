@@ -14,6 +14,7 @@ declare global {
 export declare function isMatch(device: ISYNode, filter: DeviceFilterRule): boolean;
 export declare function cleanConfig(config: PlatformConfig): PlatformConfig;
 export declare function onSet<T extends CharacteristicValue>(character: HB.Characteristic, func: (arg: T) => Promise<any>, converter?: (char: WithUUID<HB.Characteristic>, arg: CharacteristicValue) => any): HB.Characteristic;
+export declare function settled(promise: Promise<any>, timeout: number): Promise<void>;
 export declare function toCelsius(temp: number): any;
 export declare function toFahrenheit(temp: number): any;
 export declare function onGet<T extends CharacteristicValue>(character: HB.Characteristic, func: () => T): HB.Characteristic;

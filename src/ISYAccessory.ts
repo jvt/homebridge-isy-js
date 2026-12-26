@@ -6,6 +6,9 @@ import { Controls, Family, ISYNode, ISYScene } from 'isy-nodejs';
 import { ISYPlatform } from './ISYPlatform';
 import { Characteristic, generate, PlatformAccessory, Service } from './plugin';
 import { PlatformName } from './plugin';
+import { settled } from './utils';
+
+const COMMAND_TIMEOUT = 10000;
 
 
 export class AccessoryContext {
@@ -24,12 +27,16 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	public platformAccessory!: HB.PlatformAccessory;
 	public category!: TCategory;
 	public primaryService!: HB.Service;
+	private lastCommand: Promise<void> = Promise.resolve();
 
 	public bind(func: (...args: any[]) => Promise<any>, target: ISYNode = this.device): (...args: any[]) => Promise<any> {
-		return async (...args: any[]) => {
-			const result = await func.apply(target, args);
-			(this.device as any).scenes?.forEach((scene: ISYScene) => scene.recalculateState());
-			return result;
+		return (...args: any[]) => {
+			const command = this.lastCommand.then(() => func.apply(target, args)).then((result) => {
+				(this.device as any).scenes?.forEach((scene: ISYScene) => scene.recalculateState());
+				return result;
+			});
+			this.lastCommand = settled(command, COMMAND_TIMEOUT);
+			return command;
 		};
 	}
 

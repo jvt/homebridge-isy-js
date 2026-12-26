@@ -1,4 +1,5 @@
 const assert = require('assert');
+const { advance, freeze } = require('./support/clock');
 const { Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 
 const { Lightbulb, Switch } = Service;
@@ -140,5 +141,35 @@ describe('Scene', () => {
 
     assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, On), false);
     assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, Brightness), 67);
+  });
+
+  it('stays correct when HomeKit sends on and brightness together', async () => {
+    const { isy, accessory } = await startPlatform(everything);
+    const light = accessory('18 55 FA 1');
+    ['18 11 CE 1', '18 C1 C8 1'].forEach((address) => isy.setState(address, 255));
+    await flush();
+    isy.send = () => {};
+
+    await Promise.all([homekitSet(light, Lightbulb, On, true), homekitSet(light, Lightbulb, Brightness, 50)]);
+
+    assert.strictEqual(await homekitGet(light, Lightbulb, Brightness), 50);
+    assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, On), true);
+    assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, Brightness), 83);
+  });
+
+  it('still sends a command when the ISY never answers the one before it', async () => {
+    freeze();
+    const { isy, accessory } = await startPlatform(everything);
+    const light = accessory('18 55 FA 1');
+    isy.request = () => new Promise(() => {});
+    homekitSet(light, Lightbulb, On, true).catch(() => {});
+    await flush();
+    delete isy.request;
+
+    const brightness = homekitSet(light, Lightbulb, Brightness, 50);
+    await advance(10000);
+    await brightness;
+
+    assert.deepStrictEqual(isy.commands, ['18 55 FA 1/cmd/DON/128']);
   });
 });

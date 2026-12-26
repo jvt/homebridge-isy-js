@@ -3,11 +3,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ISYAccessory = exports.AccessoryContext = void 0;
 const isy_nodejs_1 = require("isy-nodejs");
 const plugin_1 = require("./plugin");
+const utils_1 = require("./utils");
+const COMMAND_TIMEOUT = 10000;
 class AccessoryContext {
 }
 exports.AccessoryContext = AccessoryContext;
 class ISYAccessory {
     constructor(device, platform) {
+        this.lastCommand = Promise.resolve();
         const s = plugin_1.generate(`${device.isy.address}:${device.address}1`);
         this.UUID = s;
         this.name = device.name;
@@ -21,11 +24,14 @@ class ISYAccessory {
         this.device.on('ControlTriggered', this.handleControlTrigger.bind(this));
     }
     bind(func, target = this.device) {
-        return async (...args) => {
-            var _a;
-            const result = await func.apply(target, args);
-            (_a = this.device.scenes) === null || _a === void 0 ? void 0 : _a.forEach((scene) => scene.recalculateState());
-            return result;
+        return (...args) => {
+            const command = this.lastCommand.then(() => func.apply(target, args)).then((result) => {
+                var _a;
+                (_a = this.device.scenes) === null || _a === void 0 ? void 0 : _a.forEach((scene) => scene.recalculateState());
+                return result;
+            });
+            this.lastCommand = utils_1.settled(command, COMMAND_TIMEOUT);
+            return command;
         };
     }
     map(propertyName, propertyValue) {
