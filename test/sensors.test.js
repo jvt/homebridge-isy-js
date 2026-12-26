@@ -39,7 +39,7 @@ describe('Motion sensor', () => {
     isy.trigger(MOTION, 'DON');
     await flush();
 
-    assert(log.entries.some(([, message]) => message === 'Property not mapped.'));
+    assert(log.entries.some(([, message]) => message.endsWith('Property not mapped.')));
     assert.strictEqual(pushedValue(accessory(MOTION), Service.MotionSensor, MotionDetected), true);
   });
 

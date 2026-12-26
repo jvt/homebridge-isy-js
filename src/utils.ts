@@ -180,41 +180,33 @@ export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance:
 }
 
 export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
-
-	const copy1 = { ...logger };
-	copy1.prefix = copy1.prefix = prefix ?? logger.prototype;
-
-	const copy = logger.info.bind(copy1) as Logging & LoggerLike;
+	const isDebugEnabled = () => ISYPlatform.Instance.debugLoggingEnabled;
+	const info = (message: string, ...args: unknown[]) => {
+		if (isDebugEnabled()) {
+			logger.info(message, ...args);
+		} else {
+			logger.debug(message, ...args);
+		}
+	};
+	const copy = info as Logging & LoggerLike;
 	Object.assign(copy, logger);
 	copy.prefix = prefix ?? logger.prefix;
-
-	copy.isDebugEnabled = () => ISYPlatform.Instance.debugLoggingEnabled;
-
+	copy.isDebugEnabled = isDebugEnabled;
 	copy.isErrorEnabled = () => true;
-
 	copy.isWarnEnabled = () => true;
-
 	copy.isFatalEnabled = () => true;
-
 	copy.isTraceEnabled = () => true;
-
-	// copy._log = logger._log.bind(copy);
-	copy.debug = logger.debug.bind(copy);
-	// copy.fatal = logger..bind(copy);
-	copy.info = logger.info.bind(copy);
-	copy.error = logger.error.bind(copy);
-	copy.warn = logger.warn.bind(copy);
-
+	copy.debug = logger.debug.bind(logger);
+	copy.info = info;
+	copy.error = logger.error.bind(logger);
+	copy.warn = logger.warn.bind(logger);
 	copy.trace = (message: string, ...args: unknown[]) => {
 		copy.log('trace' as LogLevel, message, ...args);
 	};
-
 	copy.fatal = (message: string, ...args: unknown[]) => {
 		copy.log('fatal' as LogLevel, message, ...args);
 	};
-
 	return copy;
-
 }
 
 Promise.prototype.handleWith = async function (callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void> {

@@ -49,7 +49,6 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	public convertFrom(characteristic: HB.Characteristic, value: PropertyValue): PropertyValue {
 		if (isType(characteristic,Characteristic.RotationSpeed)) {
-			this.logger.debug('Characteristic is RotationSpeed');
 
 			const speed = Number(value);
 			if (speed > 66.6) {

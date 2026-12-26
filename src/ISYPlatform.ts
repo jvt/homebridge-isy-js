@@ -102,6 +102,14 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 
 	}
 
+	public debug(message: string) {
+		if (this.debugLoggingEnabled) {
+			this.log.info(message);
+		} else {
+			this.log.debug(message);
+		}
+	}
+
 	// Checks the device against the configuration to see if it should be ignored.
 	// TODO: allow multiple rules...
 	public shouldIgnore(device: ISYNode) {
@@ -111,7 +119,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 				return isMatch(device, q.filter) && !q.exclude;
 			});
 			if (include) {
-				this.log(`Device: ${device.displayName}`, ' will be included due to rule: ', JSON.stringify(include));
+				this.debug(`Device: ${device.displayName} will be included due to rule: ${JSON.stringify(include)}`);
 				return false;
 			}
 			return true;
@@ -122,10 +130,10 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 					return isMatch(device, q.filter) && !q.exclude;
 				});
 				if (include) {
-					this.log(`Device: ${device.displayName} would have been ignored due to rule: `, JSON.stringify(ignore), 'but will be included due to rule: ', JSON.stringify(include));
+					this.debug(`Device: ${device.displayName} would have been ignored due to rule: ${JSON.stringify(ignore)} but will be included due to rule: ${JSON.stringify(include)}`);
 					return false;
 				}
-				this.log(`Device: ${device.displayName} will be ignored due to rule: `, JSON.stringify(ignore));
+				this.debug(`Device: ${device.displayName} will be ignored due to rule: ${JSON.stringify(ignore)}`);
 				return true;
 			}
 			return false;
@@ -138,7 +146,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		const renameRule = configs.find((p, q, r) => p.newName);
 		if (renameRule?.newName) {
 			device.displayName = renameRule.newName;
-			this.log(`Device: ${device.displayName} was renamed due to rule: `, JSON.stringify(renameRule));
+			this.debug(`Device: ${device.displayName} was renamed due to rule: ${JSON.stringify(renameRule)}`);
 			return;
 		} else {
 			if (this.config.deviceNaming) {
@@ -207,7 +215,6 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 public configureAccessory(accessory: PlatformAccessory) {
 		const i = this.accessoriesWrappers.get(accessory.UUID);
 		if (i) {
-			this.log('Accessory Wrapper Exists');
 			i.configure(accessory);
 		} else {
 			this.accessoriesToConfigure.set(accessory.UUID, accessory);

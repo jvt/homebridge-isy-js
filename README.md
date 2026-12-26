@@ -83,7 +83,7 @@ Everything below is optional, and can be set in the Homebridge UI or in `config.
 | `garageDoors` | none | [Garage doors](#garage-doors) that use an I/O Linc |
 | `commandTimeout` | `10000` | [How long a command waits](#command-timeout) for the one before it, in milliseconds |
 | `elkEnabled` | `false` | Adds an [Elk alarm panel](#elk-alarm-panels) |
-| `debugLoggingEnabled` | `false` | Logs more detail |
+| `debugLoggingEnabled` | `false` | Logs every device update, the rule that included or hid each device, and what the ISY connection is doing |
 
 ### Choosing and renaming devices
 

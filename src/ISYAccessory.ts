@@ -31,6 +31,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	public category!: TCategory;
 	public primaryService!: HB.Service;
 	private readonly commandTimeout: number;
+	private readonly platform: ISYPlatform;
 	private lastCommand: Promise<void> = Promise.resolve();
 
 	public bind(send: (value: CharacteristicValue) => Promise<unknown>): CharacteristicSetHandler {
@@ -51,12 +52,17 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.displayName = device.displayName;
 		this.logger = platform.log;
 		this.commandTimeout = platform.commandTimeout;
+		this.platform = platform;
 		this.device = device;
 		this.address = device.address;
 		this.context = new AccessoryContext();
 		this.context.address = this.address;
 		this.device.on('PropertyChanged', this.handlePropertyChange.bind(this));
 		this.device.on('ControlTriggered', this.handleControlTrigger.bind(this));
+	}
+
+	public debug(message: string) {
+		this.platform.debug(`${this.displayName}: ${message}`);
 	}
 
 	public map(propertyName: keyof T, propertyValue: PropertyValue): { characteristicValue: PropertyValue, characteristic?: WithUUID<new () => HB.Characteristic>, service: HB.Service; } {
@@ -68,7 +74,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	}
 
 	public handleControlTrigger(controlName: string) {
-		this.logger.info(`${controlLabel(controlName)} triggered.`);
+		this.debug(`${controlLabel(controlName)} triggered.`);
 	}
 
 	public configure(accessory?: HB.PlatformAccessory) {
@@ -76,12 +82,12 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 			accessory.displayName = this.displayName;
 			this.platformAccessory = accessory;
 			this.platformAccessory.context.address = this.address;
-			this.logger.info('Configuring linked platform accessory');
+			this.debug('Configuring linked platform accessory');
 
 		} else {
 			this.platformAccessory = new PlatformAccessory(this.displayName, this.UUID, this.category);
 			this.platformAccessory.context.address = this.address;
-			this.logger.info('New platform accessory needed');
+			this.debug('New platform accessory needed');
 
 		}
 		this.setupServices();
@@ -105,13 +111,13 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	}
 
 	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
-		this.logger.info(`Incoming update to ${controlLabel(propertyName)}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
+		this.debug(`Incoming update to ${controlLabel(propertyName)}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
 		const m = this.map(propertyName, value);
 		if (m.characteristic) {
-			this.logger.debug('Property mapped to:', m.service.displayName, m.characteristic.name, `(${m.characteristicValue})`);
+			this.debug(`Property mapped to: ${m.service.displayName} ${m.characteristic.name} (${m.characteristicValue})`);
 			this.updateCharacteristicValue(m.characteristicValue, m.characteristic, m.service);
 		} else {
-			this.logger.info('Property not mapped.');
+			this.debug('Property not mapped.');
 		}
 	}
 
