@@ -1,6 +1,6 @@
 
 import type * as HB from 'homebridge';
-import type { CharacteristicValue, Logging, WithUUID } from 'homebridge';
+import type { CharacteristicSetHandler, CharacteristicValue, Logging, Nullable, WithUUID } from 'homebridge';
 import type { ISYNode, ISYScene } from 'isy-nodejs';
 import { Controls, Family } from 'isy-nodejs';
 import type { ISYPlatform } from './ISYPlatform';
@@ -12,15 +12,17 @@ function controlLabel(name: string): string {
 }
 
 
+export type PropertyValue = Nullable<CharacteristicValue>;
+
 export class AccessoryContext {
 	public address?: string;
 }
 
 export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
-	[x: string]: any;
 	public logger: Logging;
 	public device: T;
-	public address: any;
+	public address: string;
+	public context: AccessoryContext;
 	public UUID: string;
 	public informationService!: HB.Service;
 	public name: string;
@@ -31,11 +33,10 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	private readonly commandTimeout: number;
 	private lastCommand: Promise<void> = Promise.resolve();
 
-	public bind(func: (...args: any[]) => Promise<any>, target: ISYNode = this.device): (...args: any[]) => Promise<any> {
-		return (...args: any[]) => {
-			const command = this.lastCommand.then(() => func.apply(target, args)).then((result) => {
-				(this.device as any).scenes?.forEach((scene: ISYScene) => scene.recalculateState());
-				return result;
+	public bind(send: (value: CharacteristicValue) => Promise<unknown>): CharacteristicSetHandler {
+		return (value) => {
+			const command = this.lastCommand.then(() => send(value)).then(() => {
+				this.device.scenes?.forEach((scene: ISYScene) => scene.recalculateState());
 			});
 			this.lastCommand = settled(command, this.commandTimeout);
 			return command;
@@ -58,7 +59,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.device.on('ControlTriggered', this.handleControlTrigger.bind(this));
 	}
 
-	public map(propertyName: keyof T, propertyValue: any): { characteristicValue: CharacteristicValue, characteristic?: WithUUID<new () => HB.Characteristic>, service: HB.Service; } {
+	public map(propertyName: keyof T, propertyValue: PropertyValue): { characteristicValue: PropertyValue, characteristic?: WithUUID<new () => HB.Characteristic>, service: HB.Service; } {
 		const outputVal = this.convert(propertyValue, propertyName);
 		if (propertyName === 'ST') {
 			return { characteristicValue: outputVal, characteristic: Characteristic.On, service: this.primaryService };
@@ -88,8 +89,8 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.platformAccessory.on('identify', () => this.identify.bind(this));
 	}
 
-	public getOrAddService(service: WithUUID<new () => HB.Service>): HB.Service {
-		return this.platformAccessory.getService(service as unknown as WithUUID<typeof HB.Service>) ?? this.platformAccessory.addService(new service());
+	public getOrAddService(service: WithUUID<typeof HB.Service> & (new () => HB.Service)): HB.Service {
+		return this.platformAccessory.getService(service) ?? this.platformAccessory.addService(new service());
 	}
 
 	public setupServices() {
@@ -103,7 +104,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		// .setCharacteristic(Characteristic.ProductData, this.device.address);
 	}
 
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		this.logger.info(`Incoming update to ${controlLabel(propertyName)}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
 		const m = this.map(propertyName, value);
 		if (m.characteristic) {
@@ -121,29 +122,25 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		return value;
 	}
 
-	public updateCharacteristicValue(value: CharacteristicValue, characteristic: WithUUID<new () => HB.Characteristic>, service: HB.Service) {
+	public updateCharacteristicValue(value: PropertyValue, characteristic: WithUUID<new () => HB.Characteristic>, service: HB.Service) {
 		if (isKnown(value)) {
 			service.updateCharacteristic(characteristic, value);
 		}
 	}
 
-	public convert(value: any, propertyName: keyof T) : CharacteristicValue;
-
-	public convert(value: CharacteristicValue, characteristic: HB.Characteristic) : any;
-
-	public convert(value: any | CharacteristicValue, property?: keyof T | HB.Characteristic): any | CharacteristicValue {
+	public convert(value: PropertyValue, property: keyof T | HB.Characteristic): PropertyValue {
 		if (property instanceof Characteristic) {
 			return this.convertFrom(property, value);
 		} else {
-			return this.convertTo(property as keyof T, value);
+			return this.convertTo(property, value);
 							}
 	}
 
-	public convertTo(propertyName: keyof T, value: CharacteristicValue): any  {
+	public convertTo(propertyName: keyof T, value: PropertyValue): PropertyValue {
 		return value;
 	}
 
-	public convertFrom(characteristic: HB.Characteristic, value: CharacteristicValue): any {
+	public convertFrom(characteristic: HB.Characteristic, value: PropertyValue): PropertyValue {
 		return value;
 	}
 	public identify() {

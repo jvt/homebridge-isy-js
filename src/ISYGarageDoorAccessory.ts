@@ -1,19 +1,19 @@
-import type { Categories, CharacteristicGetCallback, CharacteristicValue } from 'homebridge';
-import type { InsteonRelayDevice } from 'isy-nodejs';
+import type { Categories, CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue } from 'homebridge';
+import type { Family, ISYDevice } from 'isy-nodejs';
 
+import type { PropertyValue } from './ISYAccessory';
 import { ISYAccessory } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 
-export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Categories.GARAGE_DOOR_OPENER> {
-	public timeToOpen: any;
-	public relayDevice: InsteonRelayDevice;
-	public alternate: any;
-	public targetGarageState: any;
-	public currentGarageState: any;
-	public primaryService: any;
+export class ISYGarageDoorAccessory extends ISYAccessory<ISYDevice<Family>, Categories.GARAGE_DOOR_OPENER> {
+	public timeToOpen: number;
+	public relayDevice: ISYDevice<Family>;
+	public alternate: boolean;
+	public targetGarageState: CharacteristicValue;
+	public currentGarageState: CharacteristicValue;
 
-	constructor(sensorDevice: InsteonRelayDevice, relayDevice: InsteonRelayDevice, name: string, timeToOpen: number, alternate: boolean | undefined, platform: ISYPlatform) {
+	constructor(sensorDevice: ISYDevice<Family>, relayDevice: ISYDevice<Family>, name: string, timeToOpen: number, alternate: boolean | undefined, platform: ISYPlatform) {
 		super(sensorDevice, platform);
 		this.timeToOpen = timeToOpen;
 		this.relayDevice = relayDevice;
@@ -86,7 +86,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 	public getCurrentDoorState(callback: CharacteristicGetCallback) {
 		callback(null, this.currentGarageState);
 	}
-	public setCurrentDoorState(newState: any, callback: () => void) {
+	public setCurrentDoorState(newState: CharacteristicValue, callback: CharacteristicSetCallback) {
 		this.currentGarageState = newState;
 		callback();
 	}
@@ -103,7 +103,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		}
 	}
 	// Mirrors change in the state of the underlying isj-js device object.
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		if (this.getSensorState()) {
 			if (this.currentGarageState === Characteristic.CurrentDoorState.OPEN) {

@@ -1,18 +1,14 @@
 
 import type { Categories } from 'homebridge';
 import type { InsteonSmokeSensorDevice } from 'isy-nodejs';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
-import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, Service } from './plugin';
 export class ISYSmokeSensorAccessory extends ISYDeviceAccessory<InsteonSmokeSensorDevice, Categories.SENSOR> {
-	constructor(device: InsteonSmokeSensorDevice, platform: ISYPlatform) {
-		super(device, platform);
-		this.doorWindowState = false;
-	}
 	// Handles the identify command.
 	// Translates the state of the underlying device object into the corresponding homekit compatible state
 	// Handles the request to get he current door window state.
-	public map(propertyName: any, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 		const o = super.map(propertyName, propertyValue);
 		if (propertyName === 'ST') {
 			o.characteristic = Characteristic.SmokeDetected;

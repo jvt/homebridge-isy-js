@@ -1,16 +1,16 @@
 import type * as HB from 'homebridge';
-import type { CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Logging, LogLevel, WithUUID } from 'homebridge';
+import type { CharacteristicGetCallback, CharacteristicSetCallback, Logging, LogLevel, WithUUID } from 'homebridge';
 import type { ISYNode } from 'isy-nodejs';
 import { Family, ISYDevice } from 'isy-nodejs';
 import type { LoggerLike } from 'isy-nodejs/lib/Utils';
-import type { DeviceConfig, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
+import type { DeviceConfig, DeviceFilterRule, PlatformConfig } from '../typings/config';
 import { matchesFunction } from './deviceFunction';
 import { ISYPlatform } from './ISYPlatform';
 
 declare global {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	interface Promise<T> {
-		handleWith(callback: (...arg: any) => void): Promise<void>;
+		handleWith(callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void>;
 	}
 }
 
@@ -38,7 +38,7 @@ export function isMatch(device: ISYNode, filter?: DeviceFilterRule): boolean {
 		// console.log(typeof filter.family, filter.family, typeof Family[filter.family]);
 		// console.log(typeof device.family, device.family, typeof Family[device.family]);
 
-		const t = Family[device.family] === filter.family as unknown as string;
+		const t = Family[device.family] === filter.family;
 		// console.log(t);
 		return t;
 	}
@@ -60,7 +60,7 @@ export function cleanConfig(config: PlatformConfig) {
 	config.devices = (config.devices ?? []).filter(Boolean);
 	if (!config.includeAllScenes && config.includeAllScenes !== undefined) {
 		if (config.includedScenes) {
-			for (const i of config.includedScenes as string[]) {
+			for (const i of config.includedScenes) {
 
 				config.devices.push(
 					{
@@ -71,7 +71,7 @@ export function cleanConfig(config: PlatformConfig) {
 						},
 						exclude: false,
 
-					} as DeviceConfig,
+					},
 				);
 			}
 		}
@@ -80,24 +80,18 @@ export function cleanConfig(config: PlatformConfig) {
 				filter:
 				{
 					filterType: 'family',
-					family: 'Scene' as any,
+					family: 'Scene',
 
 				},
 				exclude: true,
 
-			} as DeviceConfig,
+			},
 		);
 	}
 	if (config.ignoreDevices) {
-		for (const i of (config.ignoreDevices as IgnoreDeviceRule[]).filter(Boolean)) {
+		for (const i of config.ignoreDevices.filter(Boolean)) {
 
-			const l = {
-				filter:
-					{
-
-					} as DeviceFilterRule,
-				exclude: true,
-			} as DeviceConfig & { filter: DeviceFilterRule };
+			const l: DeviceConfig & { filter: DeviceFilterRule } = { filter: {}, exclude: true };
 			if (i.nameContains && i.nameContains !== '') {
 				l.filter.name = i.nameContains;
 				l.filter.filterType = 'name';
@@ -128,17 +122,8 @@ export function cleanConfig(config: PlatformConfig) {
 		config.ignoreDevices = undefined;
 	}
 	if (config.renameDevices) {
-		for (const i of (config.renameDevices as RenameDeviceRule[]).filter(Boolean)) {
-			const r = {
-				filter:
-				{
-
-				},
-
-				exclude: false,
-				newName: i.newName,
-
-			} as DeviceConfig & { filter: DeviceFilterRule };
+		for (const i of config.renameDevices.filter(Boolean)) {
+			const r: DeviceConfig & { filter: DeviceFilterRule } = { filter: {}, exclude: false, newName: i.newName };
 			if (i.name && i.name !== '') {
 				r.filter.name = i.name;
 				r.filter.filterType = 'name';
@@ -167,7 +152,7 @@ export function describeError(error: unknown): string {
 	return error instanceof Error ? error.stack ?? error.message : String(error);
 }
 
-export function settled(promise: Promise<any>, timeout: number): Promise<void> {
+export function settled(promise: Promise<unknown>, timeout: number): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(resolve, timeout);
 		const finish = () => {
@@ -178,10 +163,10 @@ export function settled(promise: Promise<any>, timeout: number): Promise<void> {
 	});
 }
 
-export function toCelsius(temp: number): any {
+export function toCelsius(temp: number): number {
 	return ((temp - 32.0) * 5.0) / 9.0;
 }
-export function toFahrenheit(temp: number): any {
+export function toFahrenheit(temp: number): number {
 	return Math.round((temp * 9.0) / 5.0 + 32.0);
 }
 
@@ -220,11 +205,11 @@ export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 	copy.error = logger.error.bind(copy);
 	copy.warn = logger.warn.bind(copy);
 
-	copy.trace = (message: any, ...args: any[]) => {
+	copy.trace = (message: string, ...args: unknown[]) => {
 		copy.log('trace' as LogLevel, message, ...args);
 	};
 
-	copy.fatal = (message: any, ...args: any[]) => {
+	copy.fatal = (message: string, ...args: unknown[]) => {
 		copy.log('fatal' as LogLevel, message, ...args);
 	};
 
@@ -232,8 +217,8 @@ export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 
 }
 
-Promise.prototype.handleWith = async function <T extends CharacteristicValue>(callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void> {
-	return (this as Promise<T>).then((value) => {
+Promise.prototype.handleWith = async function (callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void> {
+	return this.then((value) => {
 		callback(null, value);
 	}, (msg) => {
 		callback(new Error(msg), msg);

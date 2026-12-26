@@ -4,6 +4,7 @@ import type { Categories } from 'homebridge';
 import type * as HB from 'homebridge';
 import type { InsteonFanDevice } from 'isy-nodejs';
 import { States } from 'isy-nodejs';
+import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
@@ -18,7 +19,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	}
 
-	public map(propertyName: string, propertyValue: any) {
+	public map(propertyName: string, propertyValue: PropertyValue) {
 
 		if (propertyName === 'motor.ST') {
 
@@ -30,7 +31,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	}
 
-	public convertTo(propertyName: string, value: any) {
+	public convertTo(propertyName: string, value: PropertyValue): PropertyValue {
 		if (propertyName === 'motor.ST') {
 			if (value === States.Fan.High) {
 				return 99.9;
@@ -46,7 +47,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 	}
 
-	public convertFrom(characteristic: HB.Characteristic, value: HB.CharacteristicValue) {
+	public convertFrom(characteristic: HB.Characteristic, value: PropertyValue): PropertyValue {
 		if (isType(characteristic,Characteristic.RotationSpeed)) {
 			this.logger.debug('Characteristic is RotationSpeed');
 
@@ -61,10 +62,10 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 			return States.Off;
 		} else {
 
-			return super.convertFrom(characteristic as unknown as HB.Characteristic, value);
+			return super.convertFrom(characteristic, value);
 		}
 	}
-	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: any) {
+	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		this.fanService.getCharacteristic(Characteristic.On).updateValue(this.device.motor.isOn);
 		if (this.lightService) {
@@ -81,14 +82,14 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 		this.fanService = fanService;
 		if (this.device.light) {
 			const lightService = this.getOrAddService(Service.Lightbulb);
-			lightService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.light.updateIsOn, this.device.light)).onGet((() => this.device.light.isOn).bind(this));
-			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.light.updateBrightnessLevel, this.device.light)).onGet(() => this.known(this.device.light.brightnessLevel));
+			lightService.getCharacteristic(Characteristic.On).onSet(this.bind((value) => this.device.light.updateIsOn(Boolean(value)))).onGet((() => this.device.light.isOn).bind(this));
+			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.bind((value) => this.device.light.updateBrightnessLevel(Number(value)))).onGet(() => this.known(this.device.light.brightnessLevel));
 			this.lightService = lightService;
 		}
 
 		const rotationSpeed = fanService.getCharacteristic(Characteristic.RotationSpeed);
-		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(this.convertFrom(rotationSpeed, value))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
-		fanService.getCharacteristic(Characteristic.On).onSet((value) => this.device.motor.updateIsOn(value as boolean)).onGet((() => this.device.motor.isOn).bind(this));
+		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(Number(this.convertFrom(rotationSpeed, value)))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
+		fanService.getCharacteristic(Characteristic.On).onSet((value) => this.device.motor.updateIsOn(Boolean(value))).onGet((() => this.device.motor.isOn).bind(this));
 
 		fanService.isPrimaryService = true;
 		this.primaryService = fanService;
