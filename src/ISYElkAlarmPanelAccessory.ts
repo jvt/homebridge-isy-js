@@ -84,8 +84,8 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 	// Mirrors change in the state of the underlying isj-js device object.
 	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
-		this.info(`ALARMPANEL: ${this.device.name} Source device. Currenty state locally -${this.device.getAlarmStatusAsText()}`);
-		this.info(`ALARMPANEL: ${this.device.name} Got alarm change notification. Setting HK target state to: ${this.translateAlarmTargetStateToHK()} Setting HK Current state to: ${this.translateAlarmCurrentStateToHK()}`);
+		this.logger.info(`ALARMPANEL: ${this.device.name} Source device. Currenty state locally -${this.device.getAlarmStatusAsText()}`);
+		this.logger.info(`ALARMPANEL: ${this.device.name} Got alarm change notification. Setting HK target state to: ${this.translateAlarmTargetStateToHK()} Setting HK Current state to: ${this.translateAlarmCurrentStateToHK()}`);
 		this.alarmPanelService.setCharacteristic(Characteristic.SecuritySystemTargetState, this.translateAlarmTargetStateToHK());
 		this.alarmPanelService.setCharacteristic(Characteristic.SecuritySystemCurrentState, this.translateAlarmCurrentStateToHK());
 	}
@@ -93,7 +93,8 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 	public setupServices() {
 		super.setupServices();
 
-		this.alarmPanelService = this.addService(Service.SecuritySystem);
+		this.alarmPanelService = this.platformAccessory.getOrAddService(Service.SecuritySystem);
+		this.primaryService = this.alarmPanelService;
 		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on('set', this.setAlarmTargetState.bind(this));
 		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on('get', this.getAlarmTargetState.bind(this));
 		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemCurrentState).on('get', this.getAlarmCurrentState.bind(this));
