@@ -222,6 +222,14 @@ public configureAccessory(accessory: PlatformAccessory) {
 	public async createAccessories() {
 		await this.isy.initialize(() => true);
 		const results: AnyAccessory[] = [];
+		const leftOut: string[] = [];
+		const hasRoomFor = (name: string) => {
+			if (results.length < MAX_ACCESSORIES) {
+				return true;
+			}
+			leftOut.push(name);
+			return false;
+		};
 		this.log(`Accessories to configure: ${this.accessoriesToConfigure.size}`);
 		const deviceList = this.isy.deviceList;
 		this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
@@ -239,6 +247,9 @@ public configureAccessory(accessory: PlatformAccessory) {
 				if (!device.address.endsWith('1') && !this.switchesOwnLoad(device)) {
 					return;
 				}
+				if (!hasRoomFor(device.displayName)) {
+					return;
+				}
 				const homeKitDevice = this.createGarageDoor(device) ?? this.createAccessory(device);
 				if (homeKitDevice) {
 					results.push(homeKitDevice);
@@ -249,21 +260,20 @@ public configureAccessory(accessory: PlatformAccessory) {
 		}
 		for (const scene of this.isy.sceneList.values()) {
 			this.skipOnError(scene.name, () => {
-				if (!this.shouldIgnore(scene)) {
+				if (!this.shouldIgnore(scene) && hasRoomFor(scene.displayName)) {
 					results.push(new ISYSceneAccessory(scene, this));
 				}
 			});
 		}
 		this.skipOnError('Elk alarm panel', () => {
-			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel()) {
+			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel() && hasRoomFor('Elk alarm panel')) {
 				const panelDevice = this.isy.getElkAlarmPanel();
 				panelDevice.name = this.renameDeviceIfNeeded(panelDevice);
 				results.push(new ISYElkAlarmPanelAccessory(panelDevice, this));
 			}
 		});
-		const leftOut = results.splice(MAX_ACCESSORIES);
 		if (leftOut.length > 0) {
-			this.log.warn(`HomeKit allows ${MAX_ACCESSORIES} accessories on one bridge. Hide some devices or scenes to add these ${leftOut.length}: ${leftOut.map((accessory) => accessory.displayName).join(', ')}`);
+			this.log.warn(`HomeKit allows ${MAX_ACCESSORIES} accessories on one bridge. Hide some devices or scenes to add these ${leftOut.length}: ${leftOut.join(', ')}`);
 		}
 		this.log.info(`Filtered device list has: ${results.length} devices`);
 		for (const homeKitDevice of results) {

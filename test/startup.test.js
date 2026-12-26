@@ -350,6 +350,15 @@ describe('Device filters', () => {
     assert(log.entries.some(([level, message]) => level === 'warn' && message.includes('149') && message.includes('Lamp 200')));
   });
 
+  it('ignores changes to a device it left out at the limit', async () => {
+    const extraNodes = Array.from({ length: 200 }, (_, index) => lamp(index + 1));
+    const { isy, accessories } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
+    const leftOut = 'AA BB C8 1';
+    assert(!accessories.some(({ address }) => address === leftOut));
+
+    isy.subscriber.getDevice(leftOut).emit('PropertyChanged', 'ST', 255, 0, 'On');
+  });
+
   it('adds more than 100 devices', async () => {
     const extraNodes = Array.from({ length: 60 }, (_, index) => lamp(index + 1));
     const { accessories, log } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
