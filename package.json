@@ -6,6 +6,7 @@
   "note": "",
   "main": "dist/plugin.js",
   "scripts": {
+    "pretest": "npm run build",
     "test": "mocha",
     "start": "DEBUG=* homebridge -D -P ./",
     "build": "bash ./build.sh",

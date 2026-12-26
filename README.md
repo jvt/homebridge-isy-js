@@ -247,6 +247,12 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
     ]
 ```
 
+## Testing
+
+Use Node 22 (`nvm install` picks it up from `.nvmrc`), then run `npm ci` and `npm test`.
+
+The tests run the built plugin with the real Homebridge and isy-nodejs packages against a simulated ISY on 5.x firmware. HTTP and websocket connections to the ISY are stubbed, so networking is not covered. Skipped tests give the reason in their title.
+
 ## Implementation Notes
 
 - Scenes will not show as on until all light devices are on. This allows the UI to send an 'on' request to light up the rßest of them.
