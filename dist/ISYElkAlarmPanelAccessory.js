@@ -92,15 +92,16 @@ class ISYElkAlarmPanelAccessory extends ISYAccessory_1.ISYAccessory {
     // Mirrors change in the state of the underlying isj-js device object.
     handlePropertyChange(propertyName, value, oldValue, formattedValue) {
         super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
-        this.info(`ALARMPANEL: ${this.device.name} Source device. Currenty state locally -${this.device.getAlarmStatusAsText()}`);
-        this.info(`ALARMPANEL: ${this.device.name} Got alarm change notification. Setting HK target state to: ${this.translateAlarmTargetStateToHK()} Setting HK Current state to: ${this.translateAlarmCurrentStateToHK()}`);
+        this.logger.info(`ALARMPANEL: ${this.device.name} Source device. Currenty state locally -${this.device.getAlarmStatusAsText()}`);
+        this.logger.info(`ALARMPANEL: ${this.device.name} Got alarm change notification. Setting HK target state to: ${this.translateAlarmTargetStateToHK()} Setting HK Current state to: ${this.translateAlarmCurrentStateToHK()}`);
         this.alarmPanelService.setCharacteristic(plugin_1.Characteristic.SecuritySystemTargetState, this.translateAlarmTargetStateToHK());
         this.alarmPanelService.setCharacteristic(plugin_1.Characteristic.SecuritySystemCurrentState, this.translateAlarmCurrentStateToHK());
     }
     // Returns the set of services supported by this object.
     setupServices() {
         super.setupServices();
-        this.alarmPanelService = this.addService(plugin_1.Service.SecuritySystem);
+        this.alarmPanelService = this.platformAccessory.getOrAddService(plugin_1.Service.SecuritySystem);
+        this.primaryService = this.alarmPanelService;
         this.alarmPanelService.getCharacteristic(plugin_1.Characteristic.SecuritySystemTargetState).on('set', this.setAlarmTargetState.bind(this));
         this.alarmPanelService.getCharacteristic(plugin_1.Characteristic.SecuritySystemTargetState).on('get', this.getAlarmTargetState.bind(this));
         this.alarmPanelService.getCharacteristic(plugin_1.Characteristic.SecuritySystemCurrentState).on('get', this.getAlarmCurrentState.bind(this));

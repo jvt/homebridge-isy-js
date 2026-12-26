@@ -46,7 +46,7 @@ export function isMatch(device: ISYNode, filter: DeviceFilterRule): boolean {
 	}
 	if (filter.typeCode) {
 		if (device instanceof ISYDevice) {
-			return device.typeCode.includes(filter.typeCode);
+			return device.type.includes(filter.typeCode);
 		}
 	}
 	if (filter.address) {

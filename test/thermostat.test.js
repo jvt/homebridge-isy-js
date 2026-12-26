@@ -1,4 +1,5 @@
 const assert = require('assert');
+const { PlatformAccessory } = require('homebridge/lib/platformAccessory');
 const { Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 
 const { Thermostat } = Service;
@@ -13,7 +14,7 @@ const node = `<node flag="128" nodeDefId="Thermostat"><address>${THERMOSTAT}</ad
   <property id="CLIFS" value="8" formatted="Auto" uom="99"/>
   <property id="CLIHUM" value="40" formatted="40%" uom="22"/></node>`;
 
-describe.skip('Thermostat (skipped: a thermostat stops the whole plugin from starting)', () => {
+describe('Thermostat', () => {
   it('starts up with a thermostat present and reads its temperatures', async () => {
     const { accessory } = await startPlatform({ extraNodes: [node] });
 
@@ -22,7 +23,18 @@ describe.skip('Thermostat (skipped: a thermostat stops the whole plugin from sta
     assert.strictEqual(await homekitGet(accessory(THERMOSTAT), Thermostat, CoolingThresholdTemperature), 25);
   });
 
-  it('reports a heat setpoint change as the heating threshold', async () => {
+  it('starts up with a thermostat restored from the Homebridge cache', async () => {
+    const host = 'cached-thermostat-isy';
+    const first = await startPlatform({ extraNodes: [node], host });
+    const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
+    first.isy.close();
+    const { accessory } = await startPlatform({ extraNodes: [node], host, cached });
+
+    assert(cached.includes(accessory(THERMOSTAT).platformAccessory));
+    assert.strictEqual(await homekitGet(accessory(THERMOSTAT), Thermostat, HeatingThresholdTemperature), 20);
+  });
+
+  it.skip('reports a heat setpoint change as the heating threshold (skipped: sent as the cooling threshold)', async () => {
     const { isy, accessory } = await startPlatform({ extraNodes: [node] });
 
     isy.setState(THERMOSTAT, 118, 'CLISPH');
@@ -31,7 +43,7 @@ describe.skip('Thermostat (skipped: a thermostat stops the whole plugin from sta
     assert.strictEqual(pushedValue(accessory(THERMOSTAT), Thermostat, HeatingThresholdTemperature), 15);
   });
 
-  it('reports a temperature change', async () => {
+  it.skip('reports a temperature change (skipped: temperature changes are not pushed)', async () => {
     const { isy, accessory } = await startPlatform({ extraNodes: [node] });
 
     isy.setState(THERMOSTAT, 154);

@@ -114,7 +114,7 @@ describe('Device filters', () => {
     assert(addresses(accessories).includes('33 9B DC 1'));
   });
 
-  it.skip('excludes by type code (skipped: the filter throws)', async () => {
+  it('excludes by type code', async () => {
     const { accessories } = await startPlatform({
       config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED, { filter: { filterType: 'typeCode', typeCode: '1.46.65.0' }, exclude: true }] },
     });

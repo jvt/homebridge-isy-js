@@ -73,11 +73,13 @@ class ISYThermostatAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
     }
     setupServices() {
         super.setupServices();
-        this.primaryService = this.addService(plugin_1.Service.Thermostat);
+        this.primaryService = this.platformAccessory.getOrAddService(plugin_1.Service.Thermostat);
         // primaryService.getCharacteristic(Characteristic.TargetTemperature).on("get", this.getTargetTemperature.bind(this));
         // primaryService.getCharacteristic(Characteristic.TargetTemperature).on("set", this.setTargetTemperature.bind(this));
         this.primaryService.setCharacteristic(plugin_1.Characteristic.TemperatureDisplayUnits, 1);
-        this.primaryService.addCharacteristic(plugin_1.Characteristic.CurrentFanState);
+        if (!this.primaryService.testCharacteristic(plugin_1.Characteristic.CurrentFanState)) {
+            this.primaryService.addCharacteristic(plugin_1.Characteristic.CurrentFanState);
+        }
         this.primaryService.getCharacteristic(plugin_1.Characteristic.CurrentFanState).on("get" /* GET */, (f) => this.getFanMode(f));
         this.primaryService.getCharacteristic(plugin_1.Characteristic.CurrentTemperature).on("get" /* GET */, this.getCurrentTemperature.bind(this));
         this.primaryService.getCharacteristic(plugin_1.Characteristic.CoolingThresholdTemperature).on("get" /* GET */, this.getCoolSetPoint.bind(this));

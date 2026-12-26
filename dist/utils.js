@@ -28,7 +28,7 @@ function isMatch(device, filter) {
     }
     if (filter.typeCode) {
         if (device instanceof isy_nodejs_1.ISYDevice) {
-            return device.typeCode.includes(filter.typeCode);
+            return device.type.includes(filter.typeCode);
         }
     }
     if (filter.address) {
