@@ -248,6 +248,22 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
     ]
 ```
 
+### Custom function filter
+
+A device rule can use JavaScript to decide which devices and scenes it matches. Set `filterType` to `function` and write an expression, or a function body with `return`. `device` is the ISY device or scene, with properties such as `name`, `address`, `folder`, `location`, `spokenName`, `nodeDefId` and `type`.
+
+For example, this shows only the devices and scenes that have a Spoken value in their ISY notes, and names them exactly that:
+
+```json
+"deviceNaming": { "format": "${spokenName ?? name}" },
+"deviceDefaults": { "exclude": true },
+"devices": [
+    { "filter": { "filterType": "function", "function": "device.spokenName" }, "exclude": false }
+]
+```
+
+If the function fails for a device, the rule does not match that device and the first failure is logged. The code runs with the same access as Homebridge, so only use code you trust.
+
 ### Command timeout
 
 Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The default is `10000` (10 seconds) and the maximum is `60000` (60 seconds).
