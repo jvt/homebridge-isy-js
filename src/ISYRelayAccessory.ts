@@ -6,7 +6,7 @@ import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import type { PropertyValue } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
-import './utils';
+import { describeError } from './utils';
 
 export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAccessory<T, Categories.SWITCH | Categories.LIGHTBULB | Categories.OUTLET> {
 	public dimmable: boolean;
@@ -16,6 +16,10 @@ export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAc
 		this.category = HAP.Categories.SWITCH;
 		this.dimmable = device instanceof InsteonDimmableDevice;
 
+	}
+
+	public identify() {
+		this.device.sendCommand('BEEP').catch((error: unknown) => this.logger.warn(`Could not beep ${this.displayName}:`, describeError(error)));
 	}
 
 	public map(propertyName: keyof T, propertyValue: PropertyValue) {

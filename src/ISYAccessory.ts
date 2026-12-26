@@ -86,7 +86,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		}
 		this.setupServices();
 		this.primaryService.isPrimaryService = true;
-		this.platformAccessory.on('identify', () => this.identify.bind(this));
+		this.platformAccessory.on('identify', () => this.identify());
 	}
 
 	public getOrAddService(service: WithUUID<typeof HB.Service> & (new () => HB.Service)): HB.Service {
@@ -143,8 +143,5 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	public convertFrom(characteristic: HB.Characteristic, value: PropertyValue): PropertyValue {
 		return value;
 	}
-	public identify() {
-		// Do the identify action
-
-	}
+	public identify() {}
 }

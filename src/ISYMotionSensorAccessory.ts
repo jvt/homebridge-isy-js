@@ -32,8 +32,6 @@ export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSe
 				return { characteristicValue: toCelsius(Number(propertyValue)), characteristic: Characteristic.CurrentTemperature, service: this.temperatureSensorService };
 			case 'BATLVL':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.BatteryLevel, service: this.batteryLevelService };
-			case 'ST':
-				return { characteristicValue: propertyValue, characteristic: Characteristic.Active, service: this.informationService };
 			case 'LUMIN':
 				return { characteristicValue: toLightLevel(Number(propertyValue)), characteristic: Characteristic.CurrentAmbientLightLevel, service: this.lightSensorService };
 			case 'motionDetected':
