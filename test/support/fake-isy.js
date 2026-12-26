@@ -4,7 +4,7 @@ const { Builder, Parser } = require('xml2js');
 const { ISY } = require('isy-nodejs');
 const Utils = require('isy-nodejs/lib/Utils');
 
-const FIXTURE = path.join(path.dirname(require.resolve('fake-isy-994i/package.json')), 'example-nodes.xml');
+const FIXTURE = path.join(__dirname, '../fixtures/fake-isy-994i/example-nodes.xml');
 const FAN_SPEEDS = [0, 63, 191, 255];
 const CONTROLS = {
   ST: 'Status',
