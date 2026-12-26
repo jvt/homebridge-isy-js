@@ -7,10 +7,10 @@ class ISYLockAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
     // Handles an identify request
     // Handles a set to the target lock state. Will ignore redundant commands.
     setTargetLockState(lockState, callback) {
-        this.info(`Sending command to set lock state to: ${lockState}`);
+        this.logger.info(`Sending command to set lock state to: ${lockState}`);
         if (lockState !== this.getDeviceCurrentStateAsHK()) {
             const targetLockValue = lockState === 0 ? false : true;
-            this.device.sendLockCommand(targetLockValue, callback);
+            this.device.sendNonSecureLockCommand(targetLockValue).handleWith(callback);
         }
         else {
             callback();
@@ -18,7 +18,7 @@ class ISYLockAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
     }
     // Translates underlying lock state into the corresponding homekit state
     getDeviceCurrentStateAsHK() {
-        return this.device.getCurrentLockState() ? 1 : 0;
+        return this.device.isLocked ? 1 : 0;
     }
     // Handles request to get the current lock state for homekit
     getLockCurrentState(callback) {
@@ -38,7 +38,9 @@ class ISYLockAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
         super.setupServices();
         const lockMechanismService = this.platformAccessory.getOrAddService(plugin_1.Service.LockMechanism);
         this.lockService = lockMechanismService;
+        this.primaryService = lockMechanismService;
         lockMechanismService.getCharacteristic(plugin_1.Characteristic.LockTargetState).on("set" /* SET */, this.setTargetLockState.bind(this));
+        lockMechanismService.getCharacteristic(plugin_1.Characteristic.LockTargetState).on("get" /* GET */, this.getTargetLockState.bind(this));
         lockMechanismService.getCharacteristic(plugin_1.Characteristic.LockCurrentState).on("get" /* GET */, this.getLockCurrentState.bind(this));
     }
 }
