@@ -64,7 +64,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 
 		this.isy = new ISY(config, isylog, homebridge.user.storagePath());
 		this.ignoreMissingVariables();
-		this.ignoreMissingSpokenNames();
+		this.keepFolderOutOfSpokenName();
 		const p = this.createAccessories().catch((error) => this.log.error('Could not load the ISY devices:', describeError(error)));
 
 		homebridge.on('didFinishLaunching' as APIEvent.DID_FINISH_LAUNCHING, async () => {
@@ -292,7 +292,8 @@ public configureAccessory(accessory: PlatformAccessory) {
 		this.isy.loadVariables = (type) => loadVariables(type).catch(() => this.log.info(`Could not load ${VariableType[type]} variables from the ISY. The plugin does not use them.`));
 	}
 
-	private ignoreMissingSpokenNames() {
+	// isy-nodejs uses the folder as the spoken name when a device's notes have no spoken value.
+	private keepFolderOutOfSpokenName() {
 		const callISY = this.isy.callISY.bind(this.isy);
 		this.isy.callISY = async (url) => {
 			const response = await callISY(url);
