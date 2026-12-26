@@ -1,7 +1,8 @@
-import type { Categories } from 'homebridge';
+import type { Categories, CharacteristicGetCallback, CharacteristicValue } from 'homebridge';
 import type { InsteonRelayDevice } from 'isy-nodejs';
 
 import { ISYAccessory } from './ISYAccessory';
+import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Categories.GARAGE_DOOR_OPENER> {
@@ -12,7 +13,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 	public currentGarageState: any;
 	public primaryService: any;
 
-	constructor(sensorDevice, relayDevice, name, timeToOpen, alternate, platform) {
+	constructor(sensorDevice: InsteonRelayDevice, relayDevice: InsteonRelayDevice, name: string, timeToOpen: number, alternate: boolean | undefined, platform: ISYPlatform) {
 		super(sensorDevice, platform);
 		this.timeToOpen = timeToOpen;
 		this.relayDevice = relayDevice;
@@ -32,7 +33,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		return this.device.ST == openState;
 	}
 	// Handles an identify request
-	public sendGarageDoorCommand(callback) {
+	public sendGarageDoorCommand(callback: () => void) {
 		this.relayDevice.sendCommand('DON').then(() => {
 			setTimeout(() => {
 				this.relayDevice.sendCommand('DOF').then(()=> {
@@ -42,7 +43,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		});
 	}
 	// Handles a set to the target lock state. Will ignore redundant commands.
-	public setTargetDoorState(targetState, callback) {
+	public setTargetDoorState(targetState: CharacteristicValue, callback: () => void) {
 		if (targetState === this.targetGarageState) {
 			this.logger.info('GARAGE: Ignoring redundant set of target state');
 			callback();
@@ -82,7 +83,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		}
 	}
 	// Handles request to get the current lock state for homekit
-	public getCurrentDoorState(callback) {
+	public getCurrentDoorState(callback: CharacteristicGetCallback) {
 		callback(null, this.currentGarageState);
 	}
 	public setCurrentDoorState(newState: any, callback: () => void) {
@@ -90,7 +91,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		callback();
 	}
 	// Handles request to get the target lock state for homekit
-	public getTargetDoorState(callback) {
+	public getTargetDoorState(callback: CharacteristicGetCallback) {
 		callback(null, this.targetGarageState);
 	}
 	public completeOpen() {
@@ -102,7 +103,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		}
 	}
 	// Mirrors change in the state of the underlying isj-js device object.
-	public handlePropertyChange(propertyName, value, oldValue, formattedValue) {
+	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		if (this.getSensorState()) {
 			if (this.currentGarageState === Characteristic.CurrentDoorState.OPEN) {
@@ -140,7 +141,7 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 		}
 	}
 
-	public getObstructionState(callback) {
+	public getObstructionState(callback: CharacteristicGetCallback) {
 		callback(null, false);
 	}
 	// Returns the set of services supported by this object.

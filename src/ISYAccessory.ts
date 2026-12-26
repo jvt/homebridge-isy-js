@@ -9,6 +9,10 @@ import { settled } from './utils';
 
 const COMMAND_TIMEOUT = 10000;
 
+function controlLabel(name: string): string {
+	return (Controls as Record<string, { label: string }>)[name]?.label ?? name;
+}
+
 
 export class AccessoryContext {
 	public address?: string;
@@ -63,7 +67,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	}
 
 	public handleControlTrigger(controlName: string) {
-		this.logger.info(`${Controls[controlName].label} triggered.`);
+		this.logger.info(`${controlLabel(controlName)} triggered.`);
 	}
 
 	public configure(accessory?: HB.PlatformAccessory) {
@@ -100,8 +104,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	}
 
 	public handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string) {
-		const name = propertyName in Controls ? Controls[propertyName].label : propertyName;
-		this.logger.info(`Incoming update to ${name}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
+		this.logger.info(`Incoming update to ${controlLabel(propertyName)}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
 		const m = this.map(propertyName, value);
 		if (m.characteristic) {
 			this.logger.debug('Property mapped to:', m.service.displayName, m.characteristic.name, `(${m.characteristicValue})`);
@@ -124,7 +127,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		if (property instanceof Characteristic) {
 			return this.convertFrom(property, value);
 		} else {
-			return this.convertTo(property, value);
+			return this.convertTo(property as keyof T, value);
 							}
 	}
 

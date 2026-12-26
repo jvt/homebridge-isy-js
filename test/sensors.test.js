@@ -30,6 +30,17 @@ describe('Contact sensor', () => {
 });
 
 describe('Motion sensor', () => {
+  it('ignores a property it has no characteristic for', async () => {
+    const { isy, log, accessory } = await startPlatform();
+
+    accessory(MOTION).device.emit('PropertyChanged', 'OL', 100, 0, '100');
+    isy.trigger(MOTION, 'DON');
+    await flush();
+
+    assert(log.entries.some(([, message]) => message === 'Property not mapped.'));
+    assert.strictEqual(pushedValue(accessory(MOTION), Service.MotionSensor, MotionDetected), true);
+  });
+
   it('reports motion and then no motion', async () => {
     freeze();
     const { isy, accessory } = await startPlatform();

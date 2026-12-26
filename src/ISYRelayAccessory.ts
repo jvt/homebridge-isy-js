@@ -3,12 +3,13 @@ import type { Categories } from 'homebridge';
 import type { InsteonRelayDevice } from 'isy-nodejs';
 import { InsteonDimmableDevice } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
+import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 import './utils';
 
 export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAccessory<T, Categories.SWITCH | Categories.LIGHTBULB | Categories.OUTLET> {
 
-	constructor(device: T, platform) {
+	constructor(device: T, platform: ISYPlatform) {
 		super(device, platform);
 		this.category = HAP.Categories.SWITCH;
 		this.dimmable = device instanceof InsteonDimmableDevice;

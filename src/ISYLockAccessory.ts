@@ -1,4 +1,4 @@
-import type { Categories } from 'homebridge';
+import type { Categories, CharacteristicValue } from 'homebridge';
 import type { InsteonLockDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
@@ -10,7 +10,7 @@ export class ISYLockAccessory extends ISYDeviceAccessory<InsteonLockDevice, Cate
 	// Handles an identify request
 
 	// Handles a set to the target lock state. Will ignore redundant commands.
-	public setTargetLockState(lockState: number, callback: (...any: any[]) => void) {
+	public setTargetLockState(lockState: CharacteristicValue, callback: (...any: any[]) => void) {
 		this.logger.info(`Sending command to set lock state to: ${lockState}`);
 		if (lockState !== this.getDeviceCurrentStateAsHK()) {
 			const targetLockValue = lockState === 0 ? false : true;
