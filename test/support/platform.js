@@ -9,7 +9,7 @@ const { HomebridgeAPI } = require(path.join(homebridge, 'api.js'));
 
 const storage = fs.mkdtempSync(path.join(os.tmpdir(), 'homebridge-isy-test-'));
 User.setStoragePath(storage);
-process.on('exit', () => fs.rmSync(storage, { recursive: true, force: true }));
+process.on('exit', () => fs.rmSync(storage, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
 
 const { FakeIsy } = require('./fake-isy');
 const plugin = require('../../dist/plugin');
