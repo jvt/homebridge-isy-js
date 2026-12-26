@@ -255,12 +255,12 @@ The tests run the built plugin with the real Homebridge and isy-nodejs packages 
 
 ## Releasing
 
-Publishing a GitHub Release runs `.github/workflows/publish.yml`, which tests the package and publishes it to npm. Prerelease versions such as `0.5.0-rc22` get the `beta` dist-tag, and stable versions get `latest`.
+Publishing a GitHub Release runs `.github/workflows/publish.yml`, which tests the package and publishes it to npm. Prerelease versions such as `0.7.0-beta.1` get the `beta` dist-tag, and stable versions get `latest`.
 
 For each release:
 
-1. Set the new version with `npm version 0.5.0-rc22 --no-git-tag-version`, update `CHANGELOG.md`, and merge both to `main`.
-2. Publish a GitHub Release from `main` with the tag `v0.5.0-rc22`. The workflow fails if the tag is not `v` plus the version in `package.json`.
+1. Set the new version with `npm version 0.6.1 --no-git-tag-version`, update `CHANGELOG.md`, and merge both to `main`.
+2. Publish a GitHub Release from `main` with the tag `v0.6.1`. The workflow fails if the tag is not `v` plus the version in `package.json`.
 
 One-time setup:
 
@@ -271,7 +271,7 @@ One-time setup:
    npm ci
    npm test
    npm login
-   npm publish --tag beta
+   npm publish
    ```
 
 3. When the next release is ready, open the package settings on npmjs.com and add a [trusted publisher](https://docs.npmjs.com/trusted-publishers) for GitHub Actions: user `jvt`, repository `homebridge-isy-plus`, workflow `publish.yml`, no environment, and `npm publish` allowed. Publish that release within 2 days, or the trusted publisher expires and has to be added again.
