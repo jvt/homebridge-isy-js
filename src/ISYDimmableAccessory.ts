@@ -36,7 +36,7 @@ export class ISYDimmableAccessory<T extends InsteonDimmableDevice> extends ISYRe
 		this.primaryService = this.getOrAddService(Service.Lightbulb);
 		this.primaryService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.updateIsOn));
 		this.primaryService.getCharacteristic(Characteristic.On).onGet(() => this.device.isOn);
-		this.primaryService.getCharacteristic(Characteristic.Brightness).onGet(() => this.device.brightnessLevel);
+		this.primaryService.getCharacteristic(Characteristic.Brightness).onGet(() => this.known(this.device.brightnessLevel));
 		this.primaryService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.updateBrightnessLevel)).setProps(
 			{},
 		);

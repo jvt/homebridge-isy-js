@@ -55,9 +55,9 @@ export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSe
 		super.setupServices();
 		this.primaryService = this.motionSensorService;
 		this.motionSensorService.getCharacteristic(Characteristic.MotionDetected).onGet(() => this.device.motionDetected);
-		this.temperatureSensorService.getCharacteristic(Characteristic.CurrentTemperature).onGet(() => toCelsius(this.device.CLITEMP));
-		this.batteryLevelService.getCharacteristic(Characteristic.BatteryLevel).onGet(() => this.device.BATLVL);
-		this.lightSensorService.getCharacteristic(Characteristic.CurrentAmbientLightLevel).onGet(() => this.device.LUMIN);
+		this.temperatureSensorService.getCharacteristic(Characteristic.CurrentTemperature).onGet(() => this.known(toCelsius(this.device.CLITEMP)));
+		this.batteryLevelService.getCharacteristic(Characteristic.BatteryLevel).onGet(() => this.known(this.device.BATLVL));
+		this.lightSensorService.getCharacteristic(Characteristic.CurrentAmbientLightLevel).onGet(() => this.known(this.device.LUMIN));
 
 	}
 }

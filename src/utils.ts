@@ -152,6 +152,10 @@ export function cleanConfig(config: PlatformConfig) {
 	return config;
 }
 
+export function isKnown(value: unknown): boolean {
+	return value !== undefined && value !== null && !Number.isNaN(value);
+}
+
 export function settled(promise: Promise<any>, timeout: number): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(resolve, timeout);

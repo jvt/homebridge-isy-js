@@ -4,8 +4,8 @@ import type { CharacteristicValue, Logging, WithUUID } from 'homebridge';
 import type { ISYNode, ISYScene } from 'isy-nodejs';
 import { Controls, Family } from 'isy-nodejs';
 import type { ISYPlatform } from './ISYPlatform';
-import { Characteristic, generate, PlatformAccessory, Service } from './plugin';
-import { settled } from './utils';
+import { Characteristic, generate, HAP, PlatformAccessory, Service } from './plugin';
+import { isKnown, settled } from './utils';
 
 const COMMAND_TIMEOUT = 10000;
 
@@ -114,9 +114,17 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		}
 	}
 
-	public updateCharacteristicValue(value: CharacteristicValue, characteristic: WithUUID<new () => HB.Characteristic>, service: HB.Service) {
-		service.updateCharacteristic(characteristic, value);
+	public known<V>(value: V): V {
+		if (!isKnown(value)) {
+			throw new HAP.HapStatusError(HAP.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+		}
+		return value;
+	}
 
+	public updateCharacteristicValue(value: CharacteristicValue, characteristic: WithUUID<new () => HB.Characteristic>, service: HB.Service) {
+		if (isKnown(value)) {
+			service.updateCharacteristic(characteristic, value);
+		}
 	}
 
 	public convert(value: any, propertyName: keyof T) : CharacteristicValue;
