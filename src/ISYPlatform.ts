@@ -24,7 +24,7 @@ import { cleanConfig, clone, describeError, isKnown, isMatch } from './utils';
 
 const DEFAULT_COMMAND_TIMEOUT = 10000;
 const MAX_COMMAND_TIMEOUT = 60000;
-const ON_OFF_OUTLET_MODEL = '2663-222';
+const RELAY_NODE_DEF = 'RelayLampSwitch';
 
 export class ISYPlatform implements DynamicPlatformPlugin {
 
@@ -235,7 +235,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 					return;
 				}
 				this.rename(device);
-				if (!device.address.endsWith('1') && !this.isBottomOutlet(device)) {
+				if (!device.address.endsWith('1') && !this.switchesOwnLoad(device)) {
 					return;
 				}
 				const homeKitDevice = this.createGarageDoor(device) ?? this.createAccessory(device);
@@ -291,8 +291,8 @@ public configureAccessory(accessory: PlatformAccessory) {
 		this.isy.loadVariables = (type) => loadVariables(type).catch(() => this.log.info(`Could not load ${VariableType[type]} variables from the ISY. The plugin does not use them.`));
 	}
 
-	private isBottomOutlet(device: ISYDevice<any>): boolean {
-		return device.modelNumber === ON_OFF_OUTLET_MODEL && device.address.endsWith(' 2');
+	private switchesOwnLoad(device: ISYDevice<any>): boolean {
+		return device instanceof InsteonRelayDevice && (device.nodeDefId?.startsWith(RELAY_NODE_DEF) ?? false);
 	}
 
 	private skipOnError(name: string, setUp: () => void) {
