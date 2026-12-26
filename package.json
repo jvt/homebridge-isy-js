@@ -11,7 +11,7 @@
     "start": "DEBUG=* homebridge -D -P ./",
     "build": "bash ./build.sh",
     "cleanup": "rm -r tmp",
-    "prepublishOnly": "npm run build",
+    "prepare": "npm run build",
     "debug": "npm prepare npm start",
     "moduleRedirect": "./node_modules/.bin/babel tmp -d dist"
   },
