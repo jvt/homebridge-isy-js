@@ -6,6 +6,8 @@ import type { LoggerLike } from 'isy-nodejs/lib/Utils';
 import type { DeviceConfig, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
 import { ISYPlatform } from './ISYPlatform';
 
+const MAX_TIMEOUT = 2147483647;
+
 declare global {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	interface Promise<T> {
@@ -155,6 +157,10 @@ export function cleanConfig(config: PlatformConfig) {
 
 export function isKnown(value: unknown): boolean {
 	return value !== undefined && value !== null && !Number.isNaN(value);
+}
+
+export function isValidTimeout(value: unknown): value is number {
+	return typeof value === 'number' && value > 0 && value <= MAX_TIMEOUT;
 }
 
 export function describeError(error: unknown): string {

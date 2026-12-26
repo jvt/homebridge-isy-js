@@ -88,6 +88,7 @@ export interface PlatformConfig {
 	useHttps: boolean;
 	elkEnabled: boolean;
 	debugLoggingEnabled: boolean;
+	commandTimeout?: number;
 	deviceDefaults?: DeviceConfig;
 	deviceNaming?: DeviceNameRules;
 

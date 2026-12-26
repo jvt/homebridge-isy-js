@@ -20,7 +20,9 @@ import { ISYSmokeSensorAccessory } from './ISYSmokeSensorAccessory';
 import { ISYThermostatAccessory } from './ISYThermostatAccessory';
 import { PlatformName, PluginName } from './plugin';
 import './utils';
-import { cleanConfig, clone, describeError, isMatch } from './utils';
+import { cleanConfig, clone, describeError, isKnown, isMatch, isValidTimeout } from './utils';
+
+const DEFAULT_COMMAND_TIMEOUT = 10000;
 
 export class ISYPlatform implements DynamicPlatformPlugin {
 
@@ -31,6 +33,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	public password: string;
 	public elkEnabled: boolean;
 	public debugLoggingEnabled: boolean;
+	public commandTimeout: number;
 	public homebridge: API;
 	public static Instance: ISYPlatform;
 	public accessories: PlatformAccessory[] = [];
@@ -48,6 +51,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		this.password = config.password;
 		this.elkEnabled = config.elkEnabled ?? false;
 		this.debugLoggingEnabled = config.debugLoggingEnabled ?? false;
+		this.commandTimeout = this.readCommandTimeout(config.commandTimeout);
 		this.config = cleanConfig(config);
 		writeFile(`${homebridge.user.storagePath()}/effectiveConfig.json`, JSON.stringify(this.config, null, '\t'), null, () => this.log('platform config saved to :', `${homebridge.user.storagePath()}/effectiveConfig.json`));
 		this.homebridge = homebridge;
@@ -267,6 +271,16 @@ public configureAccessory(accessory: PlatformAccessory) {
 				}
 			});
 		}
+	}
+
+	private readCommandTimeout(value: unknown): number {
+		if (isValidTimeout(value)) {
+			return value;
+		}
+		if (isKnown(value)) {
+			this.log.warn(`Ignoring commandTimeout ${JSON.stringify(value)} because it is not a number from 1 to 2147483647. Using ${DEFAULT_COMMAND_TIMEOUT} ms.`);
+		}
+		return DEFAULT_COMMAND_TIMEOUT;
 	}
 
 	private skipOnError(name: string, setUp: () => void) {
