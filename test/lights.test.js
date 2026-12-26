@@ -103,7 +103,7 @@ describe('Dimmable light', () => {
       assert.strictEqual(pushedValue(accessory(LIGHT_OFF), Lightbulb, On), true);
     });
 
-    it.skip('beeps the device on identify (skipped: identify does nothing)', async () => {
+    it('beeps the device on identify', async () => {
       const { isy, accessory } = await startPlatform();
 
       accessory(LIGHT_OFF).platformAccessory.emit('identify', true, () => {});

@@ -111,7 +111,7 @@ Put the value in a field with the same name as the `filterType`. You can add `la
 
 - If one rule hides a device and another includes it, the device is included. A rename rule without `"exclude": true` counts as including it.
 - A rule with no `filter` matches everything.
-- A device you hide after it was added to Home stays there until you remove it from Homebridge's cached accessories.
+- A device you hide, or delete from the ISY, is removed from Home the next time Homebridge starts and reaches the ISY. If you bring it back later, Home treats it as new, so its room and automations have to be set up again.
 
 #### Custom function filter
 
@@ -168,7 +168,7 @@ The sensor only knows whether the door is closed, so the plugin works out the re
 
 Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The maximum is `60000` (60 seconds).
 
-This applies to lights, switches, outlets and scenes. Commands to fan motors, locks, garage doors, thermostats and Elk panels are sent right away.
+This applies to lights, switches, outlets, fans and scenes. Commands to locks, garage doors, thermostats and Elk panels are sent right away.
 
 Lower it if one unanswered command holds up the next for too long. The time counts from when the previous command was requested, including any time it spent waiting itself. If the timeout is too low, several quick changes to the same device can overlap, even when each one is answered in time. Raising it does not prevent "No Response" in the Home app, because HomeKit stops waiting after 9 seconds.
 

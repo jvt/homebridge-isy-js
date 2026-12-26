@@ -122,6 +122,19 @@ describe('Startup', () => {
     assert(cached.includes(light.platformAccessory));
     assert.strictEqual(pushedValue(light, Service.Lightbulb, Characteristic.On), true);
   });
+
+  it('removes a cached accessory once its device is excluded', async () => {
+    const host = 'cached-isy-excluding';
+    const first = await startPlatform({ host });
+    const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
+    const excluded = first.accessory('33 9B DC 1').UUID;
+    first.isy.close();
+    const config = { devices: [...first.platform.config.devices, { filter: { filterType: 'address', address: '33 9B DC 1' }, exclude: true }] };
+    const { unregistered, platform } = await startPlatform({ host, cached, config });
+
+    assert.deepStrictEqual(unregistered.map((accessory) => accessory.UUID), [excluded]);
+    assert(!platform.accessories.some((accessory) => accessory.UUID === excluded));
+  });
 });
 
 describe('Startup with an unusual config', () => {
@@ -201,10 +214,11 @@ describe('Startup when something fails', () => {
       };
 
       try {
-        const { accessories, log } = await startPlatform({ host, cached });
+        const { accessories, log, unregistered } = await startPlatform({ host, cached });
 
         assert.deepStrictEqual(addresses(accessories), addresses(first.accessories).filter((address) => address !== BROKEN));
         assert(log.entries.some(([level, message]) => level === 'error' && message.includes('Kitchen Island Light') && message.includes('Broken device')));
+        assert.deepStrictEqual(unregistered, []);
       } finally {
         ISYDimmableAccessory.prototype.setupServices = setupServices;
       }
@@ -216,10 +230,11 @@ describe('Startup when something fails', () => {
     const first = await startPlatform({ host });
     const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
 
-    const { accessories, platform, log } = await startPlatform({ host, cached, unreachable: true });
+    const { accessories, platform, log, unregistered } = await startPlatform({ host, cached, unreachable: true });
 
     assert.deepStrictEqual(accessories, []);
     assert.strictEqual(platform.accessories.length, cached.length);
+    assert.deepStrictEqual(unregistered, []);
     assert(log.entries.some(([level]) => level === 'error'));
   });
 

@@ -47,6 +47,8 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	public accessoriesToRegister: PlatformAccessory[] = [];
 	public accessoriesToConfigure: Map<string, PlatformAccessory> = new Map<string, PlatformAccessory>();
 	public deviceConfigMap: Map<string, DeviceConfig[]> = new Map<string, DeviceConfig[]>();
+	private failedAddresses: Set<string> = new Set<string>();
+	private nodesLoaded = false;
 
 	public isy: ISY;
 	constructor(log: Logging, config: PlatformConfig, homebridge: API) {
@@ -68,12 +70,16 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 
 		this.isy = new ISY(config, isylog, homebridge.user.storagePath());
 		this.ignoreMissingVariables();
+		this.watchNodeLoading();
 		this.keepFolderOutOfSpokenName();
-		const p = this.createAccessories().catch((error) => this.log.error('Could not load the ISY devices:', describeError(error)));
+		const p = this.createAccessories().then(() => true, (error) => {
+			this.log.error('Could not load the ISY devices:', describeError(error));
+			return false;
+		});
 
 		homebridge.on(APIEvent.DID_FINISH_LAUNCHING, async () => {
 			this.log('Homebridge Launched');
-			await p;
+			const loaded = await p;
 			this.log('ISY API Initialized');
 			this.log('Homebridge API Version', this.homebridge.version);
 			this.log('Homebridge Server Version', this.homebridge.serverVersion);
@@ -90,13 +96,9 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 					PluginName, PlatformName, this.accessoriesToRegister);
 				this.accessoriesToRegister = [];
 			}
-			this.log(`Orphan Accessories: ${this.accessoriesToConfigure.size}`);
-
-			/*if (this.accessoriesToConfigure.size > 0) {
-				this.log('Removing Platform Accessories');
-				this.homebridge.unregisterPlatformAccessories(PluginName, PlatformName, Array.from(this.accessoriesToConfigure.values()));
-				this.accessoriesToConfigure.clear();
-			}*/
+			if (loaded && this.nodesLoaded) {
+				this.removeStaleAccessories();
+			}
 			this.homebridge.updatePlatformAccessories(this.accessories);
 
 		});
@@ -234,12 +236,12 @@ public configureAccessory(accessory: PlatformAccessory) {
 		const deviceList = this.isy.deviceList;
 		this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
 		for (const device of [...deviceList.values(), ...this.isy.sceneList.values()]) {
-			this.skipOnError(device.name, () => {
+			this.skipOnError(device, () => {
 				this.deviceConfigMap.set(device.address, (this.config.devices ?? []).filter((config) => isMatch(device, config.filter)));
 			});
 		}
 		for (const device of deviceList.values()) {
-			this.skipOnError(device.name, () => {
+			this.skipOnError(device, () => {
 				if (this.shouldIgnore(device) || device.hidden) {
 					return;
 				}
@@ -259,13 +261,13 @@ public configureAccessory(accessory: PlatformAccessory) {
 			});
 		}
 		for (const scene of this.isy.sceneList.values()) {
-			this.skipOnError(scene.name, () => {
+			this.skipOnError(scene, () => {
 				if (!this.shouldIgnore(scene) && hasRoomFor(scene.displayName)) {
 					results.push(new ISYSceneAccessory(scene, this));
 				}
 			});
 		}
-		this.skipOnError('Elk alarm panel', () => {
+		this.skipOnError({ name: 'Elk alarm panel' }, () => {
 			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel() && hasRoomFor('Elk alarm panel')) {
 				const panelDevice = this.isy.getElkAlarmPanel();
 				panelDevice.name = this.renameDeviceIfNeeded(panelDevice);
@@ -277,7 +279,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 		}
 		this.log.info(`Filtered device list has: ${results.length} devices`);
 		for (const homeKitDevice of results) {
-			this.skipOnError(homeKitDevice.displayName, () => {
+			this.skipOnError({ name: homeKitDevice.displayName, address: homeKitDevice.address }, () => {
 				const cached = this.accessoriesToConfigure.get(homeKitDevice.UUID);
 				homeKitDevice.configure(cached);
 				this.accessoriesWrappers.set(homeKitDevice.UUID, homeKitDevice);
@@ -291,6 +293,17 @@ public configureAccessory(accessory: PlatformAccessory) {
 		}
 	}
 
+	private removeStaleAccessories() {
+		const stale = [...this.accessoriesToConfigure.values()].filter((accessory) => !this.failedAddresses.has(accessory.context.address));
+		if (stale.length === 0) {
+			return;
+		}
+		this.log.info(`Removing ${stale.length} accessories that are no longer on the ISY or are excluded: ${stale.map((accessory) => accessory.displayName).join(', ')}`);
+		this.homebridge.unregisterPlatformAccessories(PluginName, PlatformName, stale);
+		this.accessories = this.accessories.filter((accessory) => !stale.includes(accessory));
+		stale.forEach((accessory) => this.accessoriesToConfigure.delete(accessory.UUID));
+	}
+
 	private readCommandTimeout(value: unknown): number {
 		if (typeof value === 'number' && value > 0 && value <= MAX_COMMAND_TIMEOUT) {
 			return value;
@@ -299,6 +312,26 @@ public configureAccessory(accessory: PlatformAccessory) {
 			this.log.warn(`Ignoring commandTimeout ${JSON.stringify(value)} because it is not a number from 1 to ${MAX_COMMAND_TIMEOUT}. Using ${DEFAULT_COMMAND_TIMEOUT} ms.`);
 		}
 		return DEFAULT_COMMAND_TIMEOUT;
+	}
+
+	// isy-nodejs logs a failed or partial load and carries on, which would look like every device had been removed.
+	private watchNodeLoading() {
+		let failed = false;
+		const loadDevices = this.isy.loadDevices.bind(this.isy);
+		this.isy.loadDevices = (nodes) => loadDevices(nodes).catch((error) => {
+			failed = true;
+			throw error;
+		});
+		const loadScenes = this.isy.loadScenes.bind(this.isy);
+		this.isy.loadScenes = (nodes) => loadScenes(nodes).catch((error) => {
+			failed = true;
+			throw error;
+		});
+		const loadNodes = this.isy.loadNodes.bind(this.isy);
+		this.isy.loadNodes = async () => {
+			await loadNodes();
+			this.nodesLoaded = !failed;
+		};
 	}
 
 	private ignoreMissingVariables() {
@@ -323,10 +356,13 @@ public configureAccessory(accessory: PlatformAccessory) {
 		return device instanceof InsteonRelayDevice && (device.nodeDefId?.startsWith(RELAY_NODE_DEF) ?? false);
 	}
 
-	private skipOnError(name: string, setUp: () => void) {
+	private skipOnError({ name, address }: { name: string; address?: string }, setUp: () => void) {
 		try {
 			setUp();
 		} catch (error) {
+			if (address) {
+				this.failedAddresses.add(address);
+			}
 			this.log.error(`Skipping ${name} because it could not be set up:`, describeError(error));
 		}
 	}
