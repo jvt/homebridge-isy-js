@@ -24,7 +24,7 @@ class ISYSceneAccessory extends ISYAccessory_1.ISYAccessory {
         if (this.lights.length === 0) {
             return 0;
         }
-        const levels = this.lights.map((light) => light instanceof isy_nodejs_1.InsteonDimmableDevice ? Number(light.brightnessLevel) : light.isOn ? 100 : 0);
+        const levels = this.lights.map((light) => light instanceof isy_nodejs_1.InsteonDimmableDevice ? Number(light.brightnessLevel) || 0 : light.isOn ? 100 : 0);
         return Math.round(levels.reduce((total, level) => total + level, 0) / levels.length);
     }
     findLights() {
