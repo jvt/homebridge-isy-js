@@ -28,7 +28,7 @@ async function assertNextCommandSentAfter(isy, milliseconds) {
 }
 
 describe('Command timeout', () => {
-  [2000, 15000].forEach((commandTimeout) => {
+  [2000, 15000, 60000].forEach((commandTimeout) => {
     it(`waits the configured ${commandTimeout} ms for an unanswered command`, async () => {
       const { isy, warnings } = await queueBehindUnansweredCommand({ commandTimeout });
 
@@ -46,7 +46,7 @@ describe('Command timeout', () => {
     });
   });
 
-  [0, -1, '5000', 2147483648].forEach((commandTimeout) => {
+  [0, -1, '5000', 60001].forEach((commandTimeout) => {
     it(`waits 10 seconds and warns once when the setting is ${JSON.stringify(commandTimeout)}`, async () => {
       const { isy, warnings } = await queueBehindUnansweredCommand({ commandTimeout });
 
@@ -59,7 +59,7 @@ describe('Command timeout', () => {
     const { schema, layout } = require('../config.schema.json');
     const { type, default: defaultValue, minimum, maximum } = schema.properties.commandTimeout;
 
-    assert.deepStrictEqual({ type, defaultValue, minimum, maximum }, { type: 'integer', defaultValue: 10000, minimum: 1, maximum: 2147483647 });
+    assert.deepStrictEqual({ type, defaultValue, minimum, maximum }, { type: 'integer', defaultValue: 10000, minimum: 1, maximum: 60000 });
     assert.ok(layout.includes('commandTimeout'));
   });
 });

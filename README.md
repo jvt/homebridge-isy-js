@@ -250,9 +250,11 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
 
 ### Command timeout
 
-Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The default is `10000` (10 seconds).
+Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The default is `10000` (10 seconds) and the maximum is `60000` (60 seconds).
 
-Lower it if one unanswered command holds up the next for too long. If it is too low, commands to the same device can overlap. Raising it does not prevent "No Response" in the Home app, because HomeKit stops waiting after 9 seconds.
+This applies to lights, switches, outlets and scenes. Commands to fan motors, locks, garage doors, thermostats and Elk panels are sent right away.
+
+Lower it if one unanswered command holds up the next for too long. The time counts from when the previous command was requested, including any time it spent waiting itself. If the timeout is too low, several quick changes to the same device can overlap, even when each one is answered in time. Raising it does not prevent "No Response" in the Home app, because HomeKit stops waiting after 9 seconds.
 
 ## Testing
 

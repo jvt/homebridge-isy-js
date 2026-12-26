@@ -20,9 +20,10 @@ import { ISYSmokeSensorAccessory } from './ISYSmokeSensorAccessory';
 import { ISYThermostatAccessory } from './ISYThermostatAccessory';
 import { PlatformName, PluginName } from './plugin';
 import './utils';
-import { cleanConfig, clone, describeError, isKnown, isMatch, isValidTimeout } from './utils';
+import { cleanConfig, clone, describeError, isKnown, isMatch } from './utils';
 
 const DEFAULT_COMMAND_TIMEOUT = 10000;
+const MAX_COMMAND_TIMEOUT = 60000;
 
 export class ISYPlatform implements DynamicPlatformPlugin {
 
@@ -274,11 +275,11 @@ public configureAccessory(accessory: PlatformAccessory) {
 	}
 
 	private readCommandTimeout(value: unknown): number {
-		if (isValidTimeout(value)) {
+		if (typeof value === 'number' && value > 0 && value <= MAX_COMMAND_TIMEOUT) {
 			return value;
 		}
 		if (isKnown(value)) {
-			this.log.warn(`Ignoring commandTimeout ${JSON.stringify(value)} because it is not a number from 1 to 2147483647. Using ${DEFAULT_COMMAND_TIMEOUT} ms.`);
+			this.log.warn(`Ignoring commandTimeout ${JSON.stringify(value)} because it is not a number from 1 to ${MAX_COMMAND_TIMEOUT}. Using ${DEFAULT_COMMAND_TIMEOUT} ms.`);
 		}
 		return DEFAULT_COMMAND_TIMEOUT;
 	}
