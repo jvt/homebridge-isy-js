@@ -1,7 +1,7 @@
 import { writeFile } from 'fs';
 import type { API, APIEvent, DynamicPlatformPlugin, Logging, PlatformAccessory } from 'homebridge';
 import type { ISYDevice, ISYNode } from 'isy-nodejs';
-import { ELKAlarmPanelDevice, InsteonDimmableDevice, InsteonDoorWindowSensorDevice, InsteonFanDevice, InsteonKeypadDimmerDevice, InsteonLeakSensorDevice, InsteonLockDevice, InsteonMotionSensorDevice, InsteonOutletDevice, InsteonRelayDevice, InsteonSmokeSensorDevice, InsteonThermostatDevice, ISY } from 'isy-nodejs';
+import { ELKAlarmPanelDevice, InsteonDimmableDevice, InsteonDoorWindowSensorDevice, InsteonFanDevice, InsteonKeypadDimmerDevice, InsteonLeakSensorDevice, InsteonLockDevice, InsteonMotionSensorDevice, InsteonOutletDevice, InsteonRelayDevice, InsteonSmokeSensorDevice, InsteonThermostatDevice, ISY, VariableType } from 'isy-nodejs';
 import type { DeviceConfig, PlatformConfig } from '../typings/config';
 import type { ISYAccessory } from './ISYAccessory';
 import { ISYDimmableAccessory } from './ISYDimmableAccessory';
@@ -24,6 +24,7 @@ import { cleanConfig, clone, describeError, isKnown, isMatch } from './utils';
 
 const DEFAULT_COMMAND_TIMEOUT = 10000;
 const MAX_COMMAND_TIMEOUT = 60000;
+const ON_OFF_OUTLET_MODEL = '2663-222';
 
 export class ISYPlatform implements DynamicPlatformPlugin {
 
@@ -62,6 +63,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		const isylog = clone(log, 'isy-nodejs');
 
 		this.isy = new ISY(config, isylog, homebridge.user.storagePath());
+		this.ignoreMissingVariables();
 		const p = this.createAccessories().catch((error) => this.log.error('Could not load the ISY devices:', describeError(error)));
 
 		homebridge.on('didFinishLaunching' as APIEvent.DID_FINISH_LAUNCHING, async () => {
@@ -233,7 +235,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 					return;
 				}
 				this.rename(device);
-				if (!device.address.endsWith('1')) {
+				if (!device.address.endsWith('1') && !this.isBottomOutlet(device)) {
 					return;
 				}
 				const homeKitDevice = this.createGarageDoor(device) ?? this.createAccessory(device);
@@ -282,6 +284,15 @@ public configureAccessory(accessory: PlatformAccessory) {
 			this.log.warn(`Ignoring commandTimeout ${JSON.stringify(value)} because it is not a number from 1 to ${MAX_COMMAND_TIMEOUT}. Using ${DEFAULT_COMMAND_TIMEOUT} ms.`);
 		}
 		return DEFAULT_COMMAND_TIMEOUT;
+	}
+
+	private ignoreMissingVariables() {
+		const loadVariables = this.isy.loadVariables.bind(this.isy);
+		this.isy.loadVariables = (type) => loadVariables(type).catch(() => this.log.info(`Could not load ${VariableType[type]} variables from the ISY. The plugin does not use them.`));
+	}
+
+	private isBottomOutlet(device: ISYDevice<any>): boolean {
+		return device.modelNumber === ON_OFF_OUTLET_MODEL && device.address.endsWith(' 2');
 	}
 
 	private skipOnError(name: string, setUp: () => void) {

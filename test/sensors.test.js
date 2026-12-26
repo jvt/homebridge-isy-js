@@ -91,7 +91,7 @@ describe('Motion sensor', () => {
     assert.strictEqual(await homekitGet(accessory(MOTION), Service.MotionSensor, MotionDetected), true);
   });
 
-  it.skip('reports light level changes as light level (skipped: sent as a temperature)', async () => {
+  it('reports light level changes as light level', async () => {
     const address = 'CC 0 3 1';
     const properties = '<property id="ST" value="0" formatted="Off" uom="100"/><property id="LUMIN" value="10" formatted="10" uom="36"/>';
     const { isy, accessory } = await startPlatform({ extraNodes: [sensorNode(address, '16.22.71.0', properties)] });
@@ -100,6 +100,22 @@ describe('Motion sensor', () => {
     await flush();
 
     assert.strictEqual(pushedValue(accessory(address), Service.LightSensor, CurrentAmbientLightLevel), 42);
+  });
+
+  it('reports complete darkness as the lowest level HomeKit accepts', async () => {
+    const address = 'CC 0 3 1';
+    const properties = '<property id="ST" value="0" formatted="Off" uom="100"/><property id="LUMIN" value="10" formatted="10" uom="36"/>';
+    const { isy, accessory } = await startPlatform({ extraNodes: [sensorNode(address, '16.22.71.0', properties)] });
+    const sensor = accessory(address);
+    const warnings = [];
+    characteristic(sensor, Service.LightSensor, CurrentAmbientLightLevel).on('characteristic-warning', (warning) => warnings.push(warning));
+
+    isy.setState(address, 0, 'LUMIN');
+    await flush();
+
+    assert.strictEqual(pushedValue(sensor, Service.LightSensor, CurrentAmbientLightLevel), 0.0001);
+    assert.strictEqual(await homekitGet(sensor, Service.LightSensor, CurrentAmbientLightLevel), 0.0001);
+    assert.deepStrictEqual(warnings, []);
   });
 });
 

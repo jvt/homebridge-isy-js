@@ -4,7 +4,7 @@ import type { InsteonMotionSensorDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
-import { toCelsius } from './utils';
+import { toCelsius, toLightLevel } from './utils';
 
 export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSensorDevice, Categories.SENSOR> {
 
@@ -34,7 +34,7 @@ export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSe
 			case 'ST':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.Active, service: this.informationService };
 			case 'LUMIN':
-				return { characteristicValue: propertyValue, characteristic: Characteristic.CurrentTemperature, service: this.lightSensorService };
+				return { characteristicValue: toLightLevel(propertyValue), characteristic: Characteristic.CurrentAmbientLightLevel, service: this.lightSensorService };
 			case 'motionDetected':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.MotionDetected, service: this.motionSensorService };
 		}
@@ -57,7 +57,7 @@ export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSe
 		this.motionSensorService.getCharacteristic(Characteristic.MotionDetected).onGet(() => this.device.motionDetected);
 		this.temperatureSensorService.getCharacteristic(Characteristic.CurrentTemperature).onGet(() => this.known(toCelsius(this.device.CLITEMP)));
 		this.batteryLevelService.getCharacteristic(Characteristic.BatteryLevel).onGet(() => this.known(this.device.BATLVL));
-		this.lightSensorService.getCharacteristic(Characteristic.CurrentAmbientLightLevel).onGet(() => this.known(this.device.LUMIN));
+		this.lightSensorService.getCharacteristic(Characteristic.CurrentAmbientLightLevel).onGet(() => toLightLevel(this.known(this.device.LUMIN)));
 
 	}
 }

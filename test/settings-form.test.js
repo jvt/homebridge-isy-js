@@ -1,0 +1,37 @@
+const assert = require('assert');
+const { schema, layout } = require('../config.schema.json');
+
+const RULE_FIELDS = layout.find(({ title }) => title === 'Device List (Optional)').items[0].items;
+const FILTER_FIELD = 'devices[].filter.';
+
+function visibleFields(filter) {
+  const model = { devices: [{ filter: {} }, { filter }] };
+  return RULE_FIELDS
+    .filter(({ condition }) => !condition || new Function('model', 'arrayIndices', condition.functionBody)(model, [1]))
+    .map(({ key }) => key)
+    .filter((key) => key.startsWith(FILTER_FIELD) && key !== `${FILTER_FIELD}filterType`)
+    .map((key) => key.slice(FILTER_FIELD.length));
+}
+
+describe('Settings form', () => {
+  ['folder', 'family', 'address', 'nodeDef', 'typeCode', 'function'].forEach((filterType) => {
+    it(`asks for the ${filterType} when a rule filters by ${filterType}`, () => {
+      assert.deepStrictEqual(visibleFields({ filterType }), [filterType]);
+    });
+  });
+
+  it('asks for the name and last address digit when a rule filters by name', () => {
+    assert.deepStrictEqual(visibleFields({ filterType: 'name' }), ['name', 'lastAddressDigit']);
+  });
+
+  it('has fields for garage doors, so that saving does not remove them', () => {
+    const fields = Object.keys(schema.properties.garageDoors.items.properties);
+
+    assert.deepStrictEqual(fields, ['address', 'name', 'timeToOpen', 'alternate']);
+    assert(JSON.stringify(layout).includes('"key":"garageDoors"'));
+  });
+
+  it('exposes devices by default', () => {
+    assert.strictEqual(schema.properties.deviceDefaults.properties.exclude.default, false);
+  });
+});
