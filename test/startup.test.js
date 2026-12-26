@@ -57,6 +57,12 @@ describe('Startup', () => {
     assert(!addresses(accessories).includes('1B 34 B 1'));
   });
 
+  it('starts cleanly when the ISY reports the status of disabled devices', async () => {
+    const { log } = await startPlatform({ disabledInStatus: true });
+
+    assert.deepStrictEqual(log.entries.filter(([level]) => level === 'error'), []);
+  });
+
   it('reuses accessories restored from the Homebridge cache', async () => {
     const host = 'cached-isy';
     const first = await startPlatform({ host });

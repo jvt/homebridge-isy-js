@@ -1,5 +1,5 @@
 {
-  "name": "homebridge-isy",
+  "name": "homebridge-isy-plus",
   "displayName": "Homebridge ISY",
   "version": "0.5.0-rc21",
   "description": "Homebridge plugin for ISY series of home controllers from Universal Devices, Inc.",
@@ -16,12 +16,12 @@
     "moduleRedirect": "./node_modules/.bin/babel tmp -d dist"
   },
   "engines": {
-    "node": ">12.0.0",
+    "node": "^22.12.0 || ^24.0.0",
     "homebridge": ">=1.0.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/pradeepmouli/homebridge-isy-js.git"
+    "url": "https://github.com/jvt/homebridge-isy-plus.git"
   },
   "files": [
     "dist",
@@ -59,14 +59,14 @@
   },
   "dependencies": {
     "@log4js-node/log4js-api": "^1.0.2",
-    "isy-nodejs": "^0.5.0-beta.55",
+    "isy-nodejs": "0.5.0-beta.57",
     "path": "^0.12.7",
     "xmldoc": "^1.1.2"
   },
   "author": "rodtoll",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/pradeepmouli/homebridge-isy-js/issues"
+    "url": "https://github.com/jvt/homebridge-isy-plus/issues"
   },
-  "homepage": "https://github.com/pradeepmouli/homebridge-isy-js"
+  "homepage": "https://github.com/jvt/homebridge-isy-plus"
 }

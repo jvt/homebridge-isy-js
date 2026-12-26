@@ -4,7 +4,7 @@ exports.generate = exports.HAP = exports.User = exports.Characteristic = exports
 const ISYPlatform_1 = require("./ISYPlatform");
 require("./utils");
 const utils_1 = require("./utils");
-exports.PluginName = 'homebridge-isy';
+exports.PluginName = 'homebridge-isy-plus';
 exports.PlatformName = 'ISY';
 exports.default = (homebridge) => {
     exports.PlatformAccessory = homebridge.platformAccessory;

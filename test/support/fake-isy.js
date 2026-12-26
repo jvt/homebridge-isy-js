@@ -67,13 +67,15 @@ function toVersion5Node(node) {
 }
 
 class FakeIsy {
-  static async create({ extraNodes = [], host } = {}) {
+  static async create({ extraNodes = [], host, disabledInStatus = false } = {}) {
     const fixture = await parse(fs.readFileSync(FIXTURE, 'utf8'));
     const document = await parse(`<nodes>${extraNodes.join('')}</nodes>`);
     const extras = (document.nodes && document.nodes.node) || [];
     fixture.nodes.node = fixture.nodes.node.map(toVersion5Node).concat(extras);
     fixture.nodes.group.forEach((group) => { group.family = ['6']; });
-    return new FakeIsy(fixture.nodes, host);
+    const isy = new FakeIsy(fixture.nodes, host);
+    isy.disabledInStatus = disabledInStatus;
+    return isy;
   }
 
   constructor(nodes, host = `fake-isy-${nextServerId++}`) {
@@ -147,7 +149,7 @@ class FakeIsy {
 
   status() {
     const node = this.nodes.node
-      .filter(({ enabled, property }) => enabled[0] === 'true' && property)
+      .filter(({ enabled, property }) => (this.disabledInStatus || enabled[0] === 'true') && property)
       .map(({ address, property }) => ({ $: { id: address[0] }, property }));
     return new Builder({ rootName: 'nodes' }).buildObject({ node });
   }
