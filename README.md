@@ -1,258 +1,123 @@
 # Homebridge ISY Plus
 
-Fork of [homebridge-isy](https://github.com/pradeepmouli/homebridge-isy-js) by pradeepmouli, which is itself a fork of [homebridge-isy-js](https://github.com/rodtoll/homebridge-isy-js) by rodtoll. It uses the [isy-nodejs](https://www.npmjs.com/package/isy-nodejs) library.
-
 [![CI](https://github.com/jvt/homebridge-isy-plus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jvt/homebridge-isy-plus/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/homebridge-isy-plus)](https://www.npmjs.com/package/homebridge-isy-plus)
 
-(C) Rod Toll 2015-2017, Licensed under the MIT-LICENSE.
+Control the Insteon devices and scenes on your Universal Devices ISY from Apple Home and Siri.
 
-# Major Updates
+Homebridge ISY Plus is a [Homebridge](https://homebridge.io) plugin. It connects to the ISY over your local network, finds the devices and scenes you have already set up there, and adds them to Apple Home. Changes made at a wall switch or by an ISY program are reflected in Home in near realtime.
 
-Requires [Homebridge](https://github.com/homebridge/homebridge) 1.8 or newer, including Homebridge 2, on Node 22 or 24. Please see revised installation notes below.
+## Who it is for
 
-### New Functionality
+This plugin is for you if you have:
 
-- Support for ISY 5.0.16+
+- an ISY 994 or newer controller running firmware 5.0.16 or later
+- Insteon devices linked to it
+- Homebridge running on your network
 
-- Installable & Configurable using [Homebridge Config-UI X](https://www.npmjs.com/package/homebridge-config-ui-x) **_WORKS as of RC3_**
+The ISY 99i is not supported. Z-Wave and Zigbee devices are not supported either, even when they are paired with the ISY.
 
-- NEW: Configurable device naming convention (See sample config below).
+## Supported devices
 
-  You can now configure how the device name should be passed to its corresponding Accessory (using javascript string interpolation syntax). For example, if "${location ?? folder} ${spokenName : name}" is provided to the config, all devices will be named according to the convention, location unless blank, then folder + spoken name, unless blank, then name.
-
-- Pulls folders and notes from ISY
-
-  1. Default behavior is that folder names will be appended to the device name e.g. if "Vent Switch" is in folder "Bathroom", the display name passed to homebridge will be Bathroom Switch Vent.
-  2. If notes are in the ISY and have been populated fully, location and spoken name will be used to render the display name. E.g. if Bathroom.Switch.Vent has been updated with Bathroom as the Location and Vent as the spoken name, then Bathroom Vent will be used as the display name.
-
-- Additional parameters available to filter devices (Device Family (e.g. Insteon, Zigbee, ZWave, etc...), Folder (ref. above), ISY Type Code (e.g. 15.1.1.1) and NodeDef (KeypadButton_ADV) if you want to use either NodeDef or Type Code please let me know)
-
-- Global Renames - i.e. replace any instance of '.' with ' ' -> Switch.Vent -> Switch Vent or remove any instance of certain words e.g. Bathroom.Switch.Vent -> Bathroom Vent... see config sample below
-
-- Support for additional devices (Need Testers):
-  Insteon Thermostat/Thermostat Adapters
-  Leak Sensors
-  CO/Smoke Bridges (WIP)
-  Remotes
-
-### Bug Fixes/Under the hood:
-
-- Uses more robust handling for device status changes from ISY and sending updates to ISY (e.g. using updateCharacteristic vs. setCharacteristic to not fire events)
-- Migrated to typescript
-- Upgraded to use latest version of hap-nodejs (requires homebridge-beta).
-
-### TODO:
-
-- Re-add support for non-insteon/elk native devices (ZWave & Zigbee)
-- Test garage door openers & MorningLinc locks (Need Testers)
-- Add support for Zigbee Devices
-- Add Keypad Button support (Keypad Buttons will map to Stateless Programmable Switches)
-- Incorporate individual device status in scene definitions
-- Create configurable mappings for IOLinc to other types of accessories (e.g. curtains, sprinkler control & garage door openers)
-
-### Future Work:
-
-- Add NodeServer support. May implement or may implement in ISY-nodejs only, as using native homebridge plugins may be better solution. E.g. for nest devices, you would use a Nest NodeServer to integrate with the ISY, and the Nest homebridge plugin to integrate with HomeKit.
-
----
+| On the ISY | In Apple Home |
+| --- | --- |
+| Dimmers | Dimmable light |
+| Relays and on/off switches | Switch |
+| Keypad dimmers | Dimmable light, plus a programmable button for each key |
+| Outlets | Outlet |
+| FanLinc | Fan with three speeds, plus its light |
+| Thermostats | Thermostat |
+| MorningLinc locks | Lock |
+| Door and window sensors | Contact sensor |
+| Motion sensors | Motion, light level, temperature and battery |
+| Leak sensors | Leak sensor |
+| Smoke sensors | Smoke sensor |
+| I/O Linc garage kits | Garage door opener ([needs setup](#garage-doors)) |
+| Scenes | Dimmable light or switch |
+| Elk alarm panel | Security system ([experimental](#elk-alarm-panels)) |
 
 ## Installation
 
-1. Install homebridge using: npm install -g homebridge
-2. Install this plugin using: npm install -g homebridge-isy-plus
-3. Update your configuration file. See sampleconfig.json in this repository for a sample. Please note that the platform name has been changed to "ISY".
+You need Homebridge 1.8 or newer (Homebridge 2 works too) on Node 22 or 24.
 
-If you are switching from homebridge-isy, uninstall it first. Both plugins use the platform name "ISY", so they cannot be installed together, but your existing configuration keeps working.
+1. In the Homebridge UI, open **Plugins**, search for `homebridge-isy-plus` and install it. Or use the command line:
 
-IMPORTANT NOTE: Since the package and platform names are different (and the way accessory IDs are assigned), you can have both original version [homebridge-isy-js](https://www.npmjs.com/package/homebridge-isy-js) and homebridge-isy-plus installed (you will have two platform sections (one ISY and the other isy-js) your homebridge config). this is something I recommend if you have a lot of devices configured currently, and anything like the garage door opener/locks/elk that need to be tested. This way, you can wait to uninstall the old version once you've got everything configured and working correctly.
+   ```sh
+   npm install -g homebridge-isy-plus
+   ```
 
-## Requirements
+2. Open the plugin's settings and enter your ISY's IP address, username and password. Choose HTTP or HTTPS to match how you reach the ISY.
+3. Restart Homebridge. Your devices and scenes appear in the Home app once Homebridge is paired with it.
 
-Only the ISY 994 and newer devices running 5.0.16+ are supported. The ISY 99i device is no longer supported as this library depends on a later version of the REST/Websocket interface.
+If you edit `config.json` by hand, this is all you need to start:
+
+```json
+"platforms": [
+    {
+        "platform": "ISY",
+        "name": "ISY",
+        "host": "192.168.1.50",
+        "useHttps": false,
+        "username": "admin",
+        "password": "<your-password>"
+    }
+]
+```
+
+Live updates always use an unencrypted connection, even with `useHttps` on, so the ISY must also accept plain HTTP on port 80.
+
+### Switching from another ISY plugin
+
+- **`homebridge-isy`:** uninstall it first. Both plugins use the platform name `ISY`, so they can't be installed together. Your existing configuration keeps working.
+- **`homebridge-isy-js`:** this one uses a different platform name, so you can run both while you move over.
 
 ## Configuration
 
-Configuration sample (please refer to the homebridge-config-ui-x readme to add a section for that, and refer to the above if you want to add an additional section for homebridge-isy-js):
+Everything below is optional, and can be set in the Homebridge UI or in `config.json`.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `deviceDefaults.exclude` | `false` | Set to `true` to hide everything except the devices you include |
+| `devices` | none | [Rules](#choosing-and-renaming-devices) to hide, include or rename devices |
+| `deviceNaming` | see below | [How names are built](#device-names) |
+| `garageDoors` | none | [Garage doors](#garage-doors) that use an I/O Linc |
+| `commandTimeout` | `10000` | [How long a command waits](#command-timeout) for the one before it, in milliseconds |
+| `elkEnabled` | `false` | Adds an [Elk alarm panel](#elk-alarm-panels) |
+| `debugLoggingEnabled` | `false` | Logs more detail |
+
+### Choosing and renaming devices
+
+Each rule in `devices` has a `filter` that picks devices and scenes, and says what to do with them: `"exclude": true` hides them, `"exclude": false` includes them, and `newName` renames them.
 
 ```json
-     "platforms": [
-        {
-            "platform": "ISY",
-            "name": "ISY",
-            "host": "10.0.1.12",
-            "username": "admin",
-            "password": "password",
-            "elkEnabled": true,
-            "useHttps": false,
-            "debugLoggingEnabled": false,
-            "commandTimeout": 10000,
-            "garageDoors": [
-                { "address": "17 79 81 1", "name": "Garage Door", "timeToOpen": 12000 }
-            ],
-             "deviceDefaults":
-            {
-                "exclude":false
-            },
-            "deviceNaming": {
-                "format": "${location ?? folder} ${spokenName ?? name}",
-                "remove": [
-                    "Dimmer",
-                    "Switch",
-                    "Fan "
-                ],
-                "replace": [{
-                    "replace": ".",
-                    "with": " "
-                }]
-            },
-            "devices": [{
-                    "filter": {
-                        "filterType": "family",
-                        "family": "Scene"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "filterType": "nodeDef",
-                        "nodeDef": "KeypadButton"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "filterType": "name"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "ApplianceLinc",
-                        "filterType": "name"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "S -",
-                        "filterType": "name"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "ApplianceLink",
-                        "filterType": "name"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "address": "1 24 A5 1",
-                        "filterType": "address"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "filterType": "family"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "folder": "Old Stuff",
-                        "filterType": "folder"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "nodeDef": "KeypadButton",
-                        "filterType": "nodeDef"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Unused",
-                        "filterType": "name"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Remote",
-                        "filterType": "name"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "2"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "3"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "4"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "5"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "6"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "7"
-                    },
-                    "exclude": true
-                },
-                {
-                    "filter": {
-                        "name": "Keypad",
-                        "filterType": "name",
-                        "lastAddressDigit": "8"
-                    },
-                    "exclude": true
-                }
-            ]
-        }
-    ]
+"devices": [
+    { "filter": { "filterType": "family", "family": "Scene" }, "exclude": true },
+    { "filter": { "filterType": "folder", "folder": "Old Stuff" }, "exclude": true },
+    { "filter": { "filterType": "address", "address": "1 24 A5 1" }, "exclude": false, "newName": "Porch Light" }
+]
 ```
 
-### Custom function filter
+| `filterType` | Matches when |
+| --- | --- |
+| `name` | the ISY name contains this text (case-sensitive) |
+| `address` | the address contains this text |
+| `folder` | the device is in this ISY folder |
+| `family` | the device belongs to this family, such as `Scene` or `Insteon` |
+| `nodeDef` | the node definition contains this text, such as `KeypadButton` |
+| `typeCode` | the ISY type code contains this text, such as `1.32` |
+| `function` | your [JavaScript](#custom-function-filter) returns a true value |
 
-A device rule can use JavaScript to decide which devices and scenes it matches. Set `filterType` to `function` and write an expression, or a function body with `return`. `device` is the ISY device or scene, with properties such as `name`, `address`, `folder`, `location`, `spokenName`, `nodeDefId` and `type`.
+Put the value in a field with the same name as the `filterType`. You can add `lastAddressDigit` to any filter to match only addresses that end in that digit.
 
-For example, this shows only the devices and scenes that have a Spoken value in their ISY notes, and names them exactly that:
+- If one rule hides a device and another includes it, the device is included. A rename rule without `"exclude": true` counts as including it.
+- A rule with no `filter` matches everything.
+- A device you hide after it was added to Home stays there until you remove it from Homebridge's cached accessories.
+
+#### Custom function filter
+
+For anything the other filters can't express, set `filterType` to `function` and write a JavaScript expression, or a function body with `return`. `device` is the ISY device or scene, with properties such as `name`, `address`, `folder`, `location`, `spokenName`, `nodeDefId` and `type`.
+
+This shows only the devices and scenes that have a Spoken value in their ISY notes, and names them exactly that:
 
 ```json
 "deviceNaming": { "format": "${spokenName ?? name}" },
@@ -264,66 +129,68 @@ For example, this shows only the devices and scenes that have a Spoken value in 
 
 If the function fails for a device, the rule does not match that device and the first failure is logged. The code runs with the same access as Homebridge, so only use code you trust.
 
+### Device names
+
+By default, a device's name in Home is its location followed by its spoken name, both taken from its notes on the ISY. Without a location, the ISY folder is used. Without a spoken name, the ISY device name is used. For example, "Vent" in the folder "Bathroom" becomes "Bathroom Vent".
+
+Use `deviceNaming` to change that:
+
+```json
+"deviceNaming": {
+    "format": "${location ?? folder} ${spokenName ?? name}",
+    "remove": ["Dimmer", "Switch"],
+    "replace": [{ "replace": ".", "with": " " }]
+}
+```
+
+- `format` can use `location`, `folder`, `spokenName` and `name`. `??` means "or, if that is missing".
+- `remove` and `replace` then tidy up the result. Each entry changes only the first match in a name.
+
+A `newName` in a device rule replaces all of this for the devices it matches.
+
+### Garage doors
+
+An I/O Linc looks like an ordinary relay to the ISY, so tell the plugin which ones control a garage door:
+
+```json
+"garageDoors": [
+    { "address": "17 79 81 1", "name": "Garage Door", "timeToOpen": 12000 }
+]
+```
+
+- `address` is the I/O Linc's sensor, which ends in 1.
+- `timeToOpen` is how long the door takes to open, in milliseconds.
+- Set `alternate` to `true` if the sensor is on when the door is closed.
+
+The sensor only knows whether the door is closed, so the plugin works out the rest from timing. If Homebridge starts while the door is moving, the state can be wrong. Close the door and restart Homebridge to correct it.
+
 ### Command timeout
 
-Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The default is `10000` (10 seconds) and the maximum is `60000` (60 seconds).
+Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The maximum is `60000` (60 seconds).
 
 This applies to lights, switches, outlets and scenes. Commands to fan motors, locks, garage doors, thermostats and Elk panels are sent right away.
 
 Lower it if one unanswered command holds up the next for too long. The time counts from when the previous command was requested, including any time it spent waiting itself. If the timeout is too low, several quick changes to the same device can overlap, even when each one is answered in time. Raising it does not prevent "No Response" in the Home app, because HomeKit stops waiting after 9 seconds.
 
-## Testing
+### Elk alarm panels
 
-Use Node 22 or 24 (`nvm install` picks up 22 from `.nvmrc`), then run `npm ci` and `npm test`. That tests against Homebridge 2. Run `npm run test:homebridge-1` to test the same build against Homebridge 1, and `npm run lint` to check the code with ESLint.
+Set `elkEnabled` to `true` to add an Elk panel connected to the ISY. This is experimental: the plugin can crash while loading the panel, for example when the panel can't be reached. Leave it off if you don't have one.
 
-The tests run the built plugin with the real Homebridge and isy-nodejs packages against a simulated ISY on 5.x firmware. HTTP and websocket connections to the ISY are stubbed, so networking is not covered. Skipped tests give the reason in their title.
+## Good to know
 
-## Releasing
+- A scene shows as on only when all its lights are on, so you can still turn on the rest from Home.
+- The plugin adds at most 100 devices, not counting scenes. If you have more, hide the ones you don't need.
 
-Publishing a GitHub Release runs `.github/workflows/publish.yml`, which tests the package and publishes it to npm. Prerelease versions such as `0.7.0-beta.1` get the `beta` dist-tag, and stable versions get `latest`.
+## Help and contributing
 
-For each release:
+Report problems and ask questions in [GitHub issues](https://github.com/jvt/homebridge-isy-plus/issues). Include the Homebridge log and the model of the device, and remove any passwords first.
 
-1. Set the new version with `npm version 0.6.1 --no-git-tag-version`, update `CHANGELOG.md`, and merge both to `main`.
-2. Publish a GitHub Release from `main` with the tag `v0.6.1`. The workflow fails if the tag is not `v` plus the version in `package.json`.
+See [CONTRIBUTING.md](https://github.com/jvt/homebridge-isy-plus/blob/main/CONTRIBUTING.md) for running the tests and releasing, and [CHANGELOG.md](https://github.com/jvt/homebridge-isy-plus/blob/main/CHANGELOG.md) for what changed in each version.
 
-One-time setup:
+## Credits and license
 
-1. Create an npm account with two-factor authentication turned on.
-2. npm only accepts a trusted publisher for a package that already exists, so publish the first version by hand. Use Node 22 or 24 in a fresh clone of `main`, and do not create a GitHub Release for this version:
+Homebridge ISY Plus is a fork of [homebridge-isy](https://github.com/pradeepmouli/homebridge-isy-js) by pradeepmouli, which is a fork of [homebridge-isy-js](https://github.com/rodtoll/homebridge-isy-js) by Rod Toll. It talks to the ISY through [isy-nodejs](https://www.npmjs.com/package/isy-nodejs).
 
-   ```
-   npm ci
-   npm test
-   npm login
-   npm publish
-   ```
+(C) Joe Torraca 2026  
 
-3. When the next release is ready, open the package settings on npmjs.com and add a [trusted publisher](https://docs.npmjs.com/trusted-publishers) for GitHub Actions: user `jvt`, repository `homebridge-isy-plus`, workflow `publish.yml`, no environment, and `npm publish` allowed. Publish that release within 2 days, or the trusted publisher expires and has to be added again.
-4. After that release succeeds, set the package's publishing access to require two-factor authentication and disallow tokens.
-
-## Implementation Notes
-
-- Scenes will not show as on until all light devices are on. This allows the UI to send an 'on' request to light up the rßest of them.
-- Garage door openers (in this case an I/O Linc used in a garage kit) are complex to get correct. We only have the current state of the contact
-  sensor to determine current status. In particular, if you startup the system while the garage door is changing state (opening or closing)
-  the code will likely get the state incorrect. If you get into this state, close the garage door and restart homebridge. The garage door is assumed open at startup and closed at startup if the contact sensor
-  says the door is open or closed respectively.
-
----
-
-# History
-
-- 0.2.0 - Development resumed.
-  - Support for v5.0.12+
-  - Support for Insteon Thermostat/Insteon Thermostat Adapter added
-  - Fixed characteristic update logic to capture externally initiated changes w/o triggering update back to isy.
-  - Requires new version of [isy-js](https://github.com/pradeepmouli/isy-js.git)
-- 0.1.9 - (Rodtoll) Active development ended.
-- 0.1.8 - Fixed crash in tests (race condition) and fixed crash in garage door device.
-- 0.1.7 - Fixed crash when there is no ignoreDevices entry. Also added new renameDevices section to enable device renaming. Added note to highlight ISY 99 is no longer supported, you needed an ISY 994 or newer. Added checks to ensure device list doesn't exceed 100 devices. Simplified ignore syntax so blank elements no longer needed.
-- 0.1.6 - Addressed crash when identify called on lights.
-- 0.1.4 - Release for testing alternative garage logic. No change for anyone wanting to use it with the standard logic.
-- 0.1.3 - Added improved debug output. Fixed bug where plugin would crash when there are no garage door opener present.
-- 0.1.2 - Added garage door opener support
-- Previous - Changes not tracked in this document.
+Licensed under the [MIT License](https://github.com/jvt/homebridge-isy-plus/blob/main/LICENSE).

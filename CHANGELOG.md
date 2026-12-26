@@ -72,3 +72,19 @@ The first release as `homebridge-isy-plus`, a fork of `homebridge-isy` 0.5.0-rc2
 ## 0.5.0-rc6
 
     BUGFIX - Response not detected when setting characteristics
+
+## 0.2.0 and earlier
+
+- 0.2.0 - Development resumed.
+  - Support for v5.0.12+
+  - Support for Insteon Thermostat/Insteon Thermostat Adapter added
+  - Fixed characteristic update logic to capture externally initiated changes w/o triggering update back to isy.
+  - Requires new version of [isy-js](https://github.com/pradeepmouli/isy-js.git)
+- 0.1.9 - (Rodtoll) Active development ended.
+- 0.1.8 - Fixed crash in tests (race condition) and fixed crash in garage door device.
+- 0.1.7 - Fixed crash when there is no ignoreDevices entry. Also added new renameDevices section to enable device renaming. Added note to highlight ISY 99 is no longer supported, you needed an ISY 994 or newer. Added checks to ensure device list doesn't exceed 100 devices. Simplified ignore syntax so blank elements no longer needed.
+- 0.1.6 - Addressed crash when identify called on lights.
+- 0.1.4 - Release for testing alternative garage logic. No change for anyone wanting to use it with the standard logic.
+- 0.1.3 - Added improved debug output. Fixed bug where plugin would crash when there are no garage door opener present.
+- 0.1.2 - Added garage door opener support
+- Previous - Changes not tracked in this document.
