@@ -7,8 +7,6 @@ import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, generate, HAP, PlatformAccessory, Service } from './plugin';
 import { isKnown, settled } from './utils';
 
-const COMMAND_TIMEOUT = 10000;
-
 function controlLabel(name: string): string {
 	return (Controls as Record<string, { label: string }>)[name]?.label ?? name;
 }
@@ -30,6 +28,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	public platformAccessory!: HB.PlatformAccessory;
 	public category!: TCategory;
 	public primaryService!: HB.Service;
+	private readonly commandTimeout: number;
 	private lastCommand: Promise<void> = Promise.resolve();
 
 	public bind(func: (...args: any[]) => Promise<any>, target: ISYNode = this.device): (...args: any[]) => Promise<any> {
@@ -38,7 +37,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 				(this.device as any).scenes?.forEach((scene: ISYScene) => scene.recalculateState());
 				return result;
 			});
-			this.lastCommand = settled(command, COMMAND_TIMEOUT);
+			this.lastCommand = settled(command, this.commandTimeout);
 			return command;
 		};
 	}
@@ -50,6 +49,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.name = device.name;
 		this.displayName = device.displayName;
 		this.logger = platform.log;
+		this.commandTimeout = platform.commandTimeout;
 		this.device = device;
 		this.address = device.address;
 		this.context = new AccessoryContext();
