@@ -18,6 +18,7 @@
         "useHttps": true,
         "elkEnabled": true,
         "debugLoggingEnabled": false,
+        "commandTimeout": 10000,
         "deviceDefaults": {
             "exclude": false
         },

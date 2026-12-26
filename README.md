@@ -85,6 +85,7 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
             "elkEnabled": true,
             "useHttps": false,
             "debugLoggingEnabled": false,
+            "commandTimeout": 10000,
             "garageDoors": [
                 { "address": "17 79 81 1", "name": "Garage Door", "timeToOpen": 12000 }
             ],
@@ -246,6 +247,12 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
         }
     ]
 ```
+
+### Command timeout
+
+Commands to a device are sent one at a time. `commandTimeout` is how long, in milliseconds, a command waits for the previous one to be answered before it is sent anyway. The default is `10000` (10 seconds).
+
+Lower it if one unanswered command holds up the next for too long. If it is too low, commands to the same device can overlap. Raising it does not prevent "No Response" in the Home app, because HomeKit stops waiting after 9 seconds.
 
 ## Testing
 

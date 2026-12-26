@@ -54,4 +54,12 @@ describe('Command timeout', () => {
       assert.strictEqual(warnings.length, 1);
     });
   });
+
+  it('can be set in the Homebridge UI', () => {
+    const { schema, layout } = require('../config.schema.json');
+    const { type, default: defaultValue, minimum, maximum } = schema.properties.commandTimeout;
+
+    assert.deepStrictEqual({ type, defaultValue, minimum, maximum }, { type: 'integer', defaultValue: 10000, minimum: 1, maximum: 2147483647 });
+    assert.ok(layout.includes('commandTimeout'));
+  });
 });
