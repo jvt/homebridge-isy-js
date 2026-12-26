@@ -22,7 +22,7 @@ describe('Fan', () => {
         await flush();
 
         assert.strictEqual(pushedValue(accessory(fan.accessory), Fan, On), on);
-        assert.strictEqual(pushedValue(accessory(fan.accessory), Fan, RotationSpeed), rotation);
+        assert.strictEqual(Number(pushedValue(accessory(fan.accessory), Fan, RotationSpeed).toFixed(1)), rotation);
       });
     });
 

@@ -1,5 +1,5 @@
-import { Categories } from 'hap-nodejs';
-import { BatteryLevel, BatteryService, LightSensor, MotionSensor, TemperatureSensor } from 'hap-nodejs/dist/lib/gen/HomeKit';
+import type * as HB from 'homebridge';
+import type { Categories } from 'homebridge';
 import { Controls, InsteonMotionSensorDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
@@ -8,20 +8,20 @@ import { toCelsius } from './utils';
 
 export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSensorDevice, Categories.SENSOR> {
 
-	get motionSensorService(): MotionSensor {
-		return this.platformAccessory?.getOrAddService(Service.MotionSensor);
+	get motionSensorService(): HB.Service {
+		return this.getOrAddService(Service.MotionSensor);
 	}
 
-	get lightSensorService(): LightSensor {
-		return this.platformAccessory?.getOrAddService(Service.LightSensor);
+	get lightSensorService(): HB.Service {
+		return this.getOrAddService(Service.LightSensor);
 	}
 
-	get batteryLevelService(): BatteryService {
-		return this.platformAccessory?.getOrAddService(Service.BatteryService);
+	get batteryLevelService(): HB.Service {
+		return this.getOrAddService(Service.Battery);
 	}
 
-	get temperatureSensorService(): TemperatureSensor {
-		return this.platformAccessory?.getOrAddService(Service.TemperatureSensor);
+	get temperatureSensorService(): HB.Service {
+		return this.getOrAddService(Service.TemperatureSensor);
 	}
 
 	public map(propertyName: string, propertyValue: any) {

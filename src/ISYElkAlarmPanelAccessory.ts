@@ -1,6 +1,6 @@
 import './utils';
 
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { ELKAlarmPanelDevice } from 'isy-nodejs';
 
 import { AlarmMode } from 'isy-nodejs/lib/Devices/Elk/ElkAlarmPanelDevice';
@@ -92,7 +92,7 @@ export class ISYElkAlarmPanelAccessory extends ISYAccessory<ELKAlarmPanelDevice,
 	public setupServices() {
 		super.setupServices();
 
-		this.alarmPanelService = this.platformAccessory.getOrAddService(Service.SecuritySystem);
+		this.alarmPanelService = this.getOrAddService(Service.SecuritySystem);
 		this.primaryService = this.alarmPanelService;
 		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on('set', this.setAlarmTargetState.bind(this));
 		this.alarmPanelService.getCharacteristic(Characteristic.SecuritySystemTargetState).on('get', this.getAlarmTargetState.bind(this));

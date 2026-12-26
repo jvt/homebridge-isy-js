@@ -2,15 +2,14 @@ import './utils';
 
 import { InsteonOnOffOutletDevice, InsteonOutletDevice } from 'isy-nodejs';
 
-import { Outlet } from 'hap-nodejs/dist/lib/gen/HomeKit';
-import { Categories, Service as HAPService } from 'homebridge';
+import type { Categories, Service as HAPService } from 'homebridge';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
 
 export class ISYOnOffOutletAccessory extends ISYDeviceAccessory<InsteonOnOffOutletDevice, Categories.OUTLET> {
 	public get outlet1Service(): HAPService {
 		if (!this.primaryService) {
-			this.primaryService = this.platformAccessory?.getOrAddService(Service.Outlet);
+			this.primaryService = this.getOrAddService(Service.Outlet);
 		}
 		return this.primaryService;
 	}
@@ -61,7 +60,7 @@ export class ISYOutletAccessory extends ISYDeviceAccessory<InsteonOutletDevice, 
 	// Returns the set of services supported by this object.
 	public setupServices() {
 		super.setupServices();
-		const outletService = this.platformAccessory.getOrAddService(Service.Outlet);
+		const outletService = this.getOrAddService(Service.Outlet);
 
 		this.primaryService = outletService;
 		outletService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.updateIsOn));

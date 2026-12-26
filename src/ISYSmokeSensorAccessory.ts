@@ -1,5 +1,5 @@
 
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonSmokeSensorDevice } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';
@@ -15,6 +15,7 @@ export class ISYSmokeSensorAccessory extends ISYDeviceAccessory<InsteonSmokeSens
 		const o = super.map(propertyName, propertyValue);
 		if (propertyName === 'ST') {
 			o.characteristic = Characteristic.SmokeDetected;
+			o.characteristicValue = propertyValue ? Characteristic.SmokeDetected.SMOKE_DETECTED : Characteristic.SmokeDetected.SMOKE_NOT_DETECTED;
 		}
 		return o;
 	}
@@ -22,7 +23,7 @@ export class ISYSmokeSensorAccessory extends ISYDeviceAccessory<InsteonSmokeSens
 	// Returns the set of services supported by this object.
 	public setupServices() {
 		super.setupServices();
-		const sensorService = this.platformAccessory.getOrAddService(Service.SmokeSensor);
+		const sensorService = this.getOrAddService(Service.SmokeSensor);
 		this.primaryService = sensorService;
 		sensorService.getCharacteristic(Characteristic.SmokeDetected).onGet(() => this.device.smokeDetected);
 	}

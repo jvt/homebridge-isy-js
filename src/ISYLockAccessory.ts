@@ -1,8 +1,8 @@
-import { Categories, CharacteristicEventTypes } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonLockDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYLockAccessory extends ISYDeviceAccessory<InsteonLockDevice, Categories.DOOR_LOCK> {
 	public lockService: any;
@@ -39,13 +39,13 @@ export class ISYLockAccessory extends ISYDeviceAccessory<InsteonLockDevice, Cate
 	// Returns the set of services supported by this object.
 	public setupServices() {
 		super.setupServices();
-		const lockMechanismService = this.platformAccessory.getOrAddService(Service.LockMechanism);
+		const lockMechanismService = this.getOrAddService(Service.LockMechanism);
 		this.lockService = lockMechanismService;
 		this.primaryService = lockMechanismService;
-		lockMechanismService.getCharacteristic(Characteristic.LockTargetState).on(CharacteristicEventTypes.SET, this.setTargetLockState.bind(this));
-		lockMechanismService.getCharacteristic(Characteristic.LockTargetState).on(CharacteristicEventTypes.GET, this.getTargetLockState.bind(this));
+		lockMechanismService.getCharacteristic(Characteristic.LockTargetState).on(HAP.CharacteristicEventTypes.SET, this.setTargetLockState.bind(this));
+		lockMechanismService.getCharacteristic(Characteristic.LockTargetState).on(HAP.CharacteristicEventTypes.GET, this.getTargetLockState.bind(this));
 
-		lockMechanismService.getCharacteristic(Characteristic.LockCurrentState).on(CharacteristicEventTypes.GET, this.getLockCurrentState.bind(this));
+		lockMechanismService.getCharacteristic(Characteristic.LockCurrentState).on(HAP.CharacteristicEventTypes.GET, this.getLockCurrentState.bind(this));
 
 	}
 }

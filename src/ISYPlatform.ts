@@ -1,8 +1,5 @@
 import { writeFile } from 'fs';
-import { FAN_STYPE } from 'hap-nodejs/dist/accessories/types';
-import { FilterChangeIndication, LeakSensor, Thermostat } from 'hap-nodejs/dist/lib/gen/HomeKit';
-import { TargetControlList } from 'hap-nodejs/dist/lib/gen/HomeKit-Remote';
-import { API, APIEvent, DynamicPlatformPlugin, Logger, Logging, PlatformAccessory } from 'homebridge';
+import type { API, APIEvent, DynamicPlatformPlugin, Logging, PlatformAccessory } from 'homebridge';
 import { ELKAlarmPanelDevice, ElkAlarmSensorDevice, InsteonBaseDevice, InsteonDimmableDevice, InsteonDoorWindowSensorDevice, InsteonFanDevice, InsteonKeypadDimmerDevice, InsteonLeakSensorDevice, InsteonLockDevice, InsteonMotionSensorDevice, InsteonOutletDevice, InsteonRelayDevice, InsteonSmokeSensorDevice, InsteonThermostatDevice, ISY, ISYDevice, ISYNode, ISYScene, NodeType } from 'isy-nodejs';
 import { DeviceConfig, DeviceConfigDetail, IgnoreDeviceRule, PlatformConfig } from '../typings/config';
 import { ISYAccessory } from './ISYAccessory';
@@ -62,7 +59,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		this.isy = new ISY(config, isylog, homebridge.user.storagePath());
 		const p = this.createAccessories();
 
-		homebridge.on(APIEvent.DID_FINISH_LAUNCHING, async () => {
+		homebridge.on('didFinishLaunching' as APIEvent.DID_FINISH_LAUNCHING, async () => {
 			self.log('Homebridge Launched');
 			await p;
 			self.log('ISY API Initialized');

@@ -1,6 +1,5 @@
 const assert = require('assert');
-const { PlatformAccessory } = require('homebridge/lib/platformAccessory');
-const { Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
+const { PlatformAccessory, Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 
 const { Thermostat } = Service;
 const { CoolingThresholdTemperature, CurrentTemperature, HeatingThresholdTemperature } = Characteristic;

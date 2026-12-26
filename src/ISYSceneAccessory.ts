@@ -2,10 +2,9 @@ import './utils';
 
 import { InsteonDimmableDevice, InsteonFanDevice, InsteonKeypadButtonDevice, InsteonRelayDevice, ISYScene } from 'isy-nodejs';
 
-import { Categories } from 'homebridge';
+import type { Categories } from 'homebridge';
 import { ISYAccessory } from './ISYAccessory';
-import { Characteristic, Service } from './plugin';
-import { onSet } from './utils';
+import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBULB> {
 	public dimmable: boolean;
@@ -13,7 +12,7 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 
 	constructor(scene: ISYScene, platform) {
 		super(scene, platform);
-		this.category = Categories.LIGHTBULB;
+		this.category = HAP.Categories.LIGHTBULB;
 
 		this.dimmable = scene.isDimmable;
 		this.lights = this.findLights();
@@ -66,11 +65,11 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 		super.setupServices();
 
 		if (this.dimmable) {
-			this.primaryService = this.platformAccessory.getOrAddService(Service.Lightbulb);
-			onSet(this.primaryService.getCharacteristic(Characteristic.Brightness), this.bind(this.device.updateBrightnessLevel)).onGet(() => this.brightnessLevel);
+			this.primaryService = this.getOrAddService(Service.Lightbulb);
+			this.primaryService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.updateBrightnessLevel)).onGet(() => this.brightnessLevel);
 
 		} else {
-			this.primaryService = this.platformAccessory.getOrAddService(Service.Switch);
+			this.primaryService = this.getOrAddService(Service.Switch);
 		}
 		this.primaryService
 			.getCharacteristic(Characteristic.On)

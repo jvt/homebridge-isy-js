@@ -1,8 +1,8 @@
-import { Categories, CharacteristicEventTypes } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonRelayDevice } from 'isy-nodejs';
 
 import { ISYAccessory } from './ISYAccessory';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Categories.GARAGE_DOOR_OPENER> {
 	public timeToOpen: any;
@@ -147,13 +147,13 @@ export class ISYGarageDoorAccessory extends ISYAccessory<InsteonRelayDevice, Cat
 	// Returns the set of services supported by this object.
 	public setupServices() {
 		super.setupServices();
-		const primaryService = this.platformAccessory.getOrAddService(Service.GarageDoorOpener);
+		const primaryService = this.getOrAddService(Service.GarageDoorOpener);
 		this.primaryService = primaryService;
-		primaryService.getCharacteristic(Characteristic.TargetDoorState).on(CharacteristicEventTypes.SET, this.setTargetDoorState.bind(this));
-		primaryService.getCharacteristic(Characteristic.TargetDoorState).on(CharacteristicEventTypes.GET, this.getTargetDoorState.bind(this));
-		primaryService.getCharacteristic(Characteristic.CurrentDoorState).on(CharacteristicEventTypes.GET, this.getCurrentDoorState.bind(this));
-		primaryService.getCharacteristic(Characteristic.CurrentDoorState).on(CharacteristicEventTypes.SET, this.setCurrentDoorState.bind(this));
-		primaryService.getCharacteristic(Characteristic.ObstructionDetected).on(CharacteristicEventTypes.GET, this.getObstructionState.bind(this));
+		primaryService.getCharacteristic(Characteristic.TargetDoorState).on(HAP.CharacteristicEventTypes.SET, this.setTargetDoorState.bind(this));
+		primaryService.getCharacteristic(Characteristic.TargetDoorState).on(HAP.CharacteristicEventTypes.GET, this.getTargetDoorState.bind(this));
+		primaryService.getCharacteristic(Characteristic.CurrentDoorState).on(HAP.CharacteristicEventTypes.GET, this.getCurrentDoorState.bind(this));
+		primaryService.getCharacteristic(Characteristic.CurrentDoorState).on(HAP.CharacteristicEventTypes.SET, this.setCurrentDoorState.bind(this));
+		primaryService.getCharacteristic(Characteristic.ObstructionDetected).on(HAP.CharacteristicEventTypes.GET, this.getObstructionState.bind(this));
 
 	}
 }

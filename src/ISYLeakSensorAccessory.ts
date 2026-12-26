@@ -1,6 +1,6 @@
 import './utils';
 
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonDoorWindowSensorDevice, InsteonLeakSensorDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
@@ -26,7 +26,7 @@ export class ISYLeakSensorAccessory extends ISYDeviceAccessory<InsteonLeakSensor
 	public setupServices() {
 		super.setupServices();
 
-		const sensorService = this.platformAccessory.getOrAddService(Service.LeakSensor);
+		const sensorService = this.getOrAddService(Service.LeakSensor);
 		this.primaryService = sensorService;
 		sensorService.getCharacteristic(Characteristic.LeakDetected).onGet(() => !this.device.leakDetected);
 

@@ -1,15 +1,15 @@
 
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonDimmableDevice } from 'isy-nodejs';
 import { ISYPlatform } from './ISYPlatform';
 import { ISYRelayAccessory } from './ISYRelayAccessory';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 import './utils';
 
 export class ISYDimmableAccessory<T extends InsteonDimmableDevice> extends ISYRelayAccessory<T> {
 	constructor(device: T, platform: ISYPlatform)  {
 		super(device, platform);
-		this.category = Categories.LIGHTBULB;
+		this.category = HAP.Categories.LIGHTBULB;
 	}
 	// Handles the identify command
 
@@ -34,7 +34,7 @@ export class ISYDimmableAccessory<T extends InsteonDimmableDevice> extends ISYRe
 		const s = super.setupServices();
 
 		this.platformAccessory.removeService(this.primaryService);
-		this.primaryService = this.platformAccessory.getOrAddService(Service.Lightbulb);
+		this.primaryService = this.getOrAddService(Service.Lightbulb);
 		this.primaryService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.updateIsOn));
 		this.primaryService.getCharacteristic(Characteristic.On).onGet(() => this.device.isOn);
 		this.primaryService.getCharacteristic(Characteristic.Brightness).onGet(() => this.device.brightnessLevel);

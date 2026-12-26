@@ -1,7 +1,6 @@
 
-import { CharacteristicValue, WithUUID } from 'hap-nodejs';
-import * as HB from 'homebridge';
-import { Logging } from 'homebridge/lib/logger';
+import type * as HB from 'homebridge';
+import type { CharacteristicValue, Logging, WithUUID } from 'homebridge';
 import { Controls, Family, ISYNode, ISYScene } from 'isy-nodejs';
 import { ISYPlatform } from './ISYPlatform';
 import { Characteristic, generate, PlatformAccessory, Service } from './plugin';
@@ -69,9 +68,6 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 
 	public configure(accessory?: HB.PlatformAccessory) {
 		if (accessory) {
-			if (!accessory.getOrAddService) {
-				accessory.getOrAddService = PlatformAccessory.prototype.getOrAddService.bind(accessory);
-			}
 			accessory.displayName = this.displayName;
 			this.platformAccessory = accessory;
 			this.platformAccessory.context.address = this.address;
@@ -88,14 +84,18 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.platformAccessory.on('identify', () => this.identify.bind(this));
 	}
 
+	public getOrAddService(service: WithUUID<new () => HB.Service>): HB.Service {
+		return this.platformAccessory.getService(service as unknown as WithUUID<typeof HB.Service>) ?? this.platformAccessory.addService(new service());
+	}
+
 	public setupServices() {
-		this.informationService = this.platformAccessory.getOrAddService(Service.AccessoryInformation);
+		this.informationService = this.getOrAddService(Service.AccessoryInformation);
 		this.informationService
 			.getCharacteristic(Characteristic.Manufacturer).updateValue(
 				Family[this.device.family] ?? 'Universal Devices, Inc.');
 		this.informationService.getCharacteristic(Characteristic.Model).updateValue(this.device.productName ?? this.device.name);
-		this.informationService.getCharacteristic(Characteristic.SerialNumber).updateValue(this.device.modelNumber ?? this.device.address);
-		this.informationService.getCharacteristic(Characteristic.FirmwareRevision).updateValue(this.device.version ?? '1.0');
+		this.informationService.getCharacteristic(Characteristic.SerialNumber).updateValue(String(this.device.modelNumber || this.device.address));
+		this.informationService.getCharacteristic(Characteristic.FirmwareRevision).updateValue(String(this.device.version ?? '1.0'));
 		// .setCharacteristic(Characteristic.ProductData, this.device.address);
 	}
 
