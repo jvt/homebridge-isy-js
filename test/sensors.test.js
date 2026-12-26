@@ -55,7 +55,7 @@ describe('Motion sensor', () => {
     assert.strictEqual(pushedValue(accessory(MOTION), Service.MotionSensor, MotionDetected), false);
   });
 
-  it.skip('returns current motion when HomeKit reads it (skipped: reads always return no motion)', async () => {
+  it('returns current motion when HomeKit reads it', async () => {
     freeze();
     const { isy, accessory } = await startPlatform();
 

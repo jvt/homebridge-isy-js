@@ -34,7 +34,7 @@ describe('Thermostat', () => {
     assert.strictEqual(await homekitGet(accessory(THERMOSTAT), Thermostat, HeatingThresholdTemperature), 20);
   });
 
-  it.skip('reports a heat setpoint change as the heating threshold (skipped: sent as the cooling threshold)', async () => {
+  it('reports a heat setpoint change as the heating threshold', async () => {
     const { isy, accessory } = await startPlatform({ extraNodes: [node] });
 
     isy.setState(THERMOSTAT, 118, 'CLISPH');
@@ -43,13 +43,14 @@ describe('Thermostat', () => {
     assert.strictEqual(pushedValue(accessory(THERMOSTAT), Thermostat, HeatingThresholdTemperature), 15);
   });
 
-  it.skip('reports a temperature change (skipped: temperature changes are not pushed)', async () => {
+  it('reports a temperature change', async () => {
     const { isy, accessory } = await startPlatform({ extraNodes: [node] });
 
     isy.setState(THERMOSTAT, 154);
     await flush();
 
     assert.strictEqual(pushedValue(accessory(THERMOSTAT), Thermostat, CurrentTemperature), 25);
+    assert.strictEqual(accessory(THERMOSTAT).platformAccessory.getService(Thermostat).testCharacteristic(Characteristic.On), false);
   });
 
   it('sends the cool setpoint from HomeKit in Fahrenheit half degrees', async () => {

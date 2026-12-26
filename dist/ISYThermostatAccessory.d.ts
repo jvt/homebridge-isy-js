@@ -13,6 +13,15 @@ export declare class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonTh
     getOperatingMode(callback: (...any: any[]) => void): void;
     getFanMode(callback: (...any: any[]) => void): void;
     getHumidity(callback: (...any: any[]) => void): void;
+    map(propertyName: any, propertyValue: any): {
+        characteristicValue: import("hap-nodejs").CharacteristicValue;
+        characteristic?: import("hap-nodejs").WithUUID<new () => import("hap-nodejs").Characteristic>;
+        service: import("hap-nodejs").Service;
+    } | {
+        characteristicValue: any;
+        characteristic: typeof import("hap-nodejs/dist/lib/gen/HomeKit").CurrentTemperature;
+        service: import("hap-nodejs").Service;
+    };
     handlePropertyChange(propertyName: string, value: any, oldValue: any, formattedValue: string): void;
     setupServices(): void;
     setCoolSetPoint(temp: number, callback: (...any: any[]) => void): void;

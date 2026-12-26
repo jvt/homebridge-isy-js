@@ -2,10 +2,13 @@
 import { CharacteristicValue, WithUUID } from 'hap-nodejs';
 import * as HB from 'homebridge';
 import { Logging } from 'homebridge/lib/logger';
-import { Controls, Family, ISYNode } from 'isy-nodejs';
+import { Controls, Family, ISYNode, ISYScene } from 'isy-nodejs';
 import { ISYPlatform } from './ISYPlatform';
 import { Characteristic, generate, PlatformAccessory, Service } from './plugin';
 import { PlatformName } from './plugin';
+import { settled } from './utils';
+
+const COMMAND_TIMEOUT = 10000;
 
 
 export class AccessoryContext {
@@ -24,10 +27,17 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	public platformAccessory!: HB.PlatformAccessory;
 	public category!: TCategory;
 	public primaryService!: HB.Service;
+	private lastCommand: Promise<void> = Promise.resolve();
 
-	// tslint:disable-next-line: ban-types
-	public bind<TFunction extends Function>(func: TFunction): TFunction {
-		return func.bind(this.device);
+	public bind(func: (...args: any[]) => Promise<any>, target: ISYNode = this.device): (...args: any[]) => Promise<any> {
+		return (...args: any[]) => {
+			const command = this.lastCommand.then(() => func.apply(target, args)).then((result) => {
+				(this.device as any).scenes?.forEach((scene: ISYScene) => scene.recalculateState());
+				return result;
+			});
+			this.lastCommand = settled(command, COMMAND_TIMEOUT);
+			return command;
+		};
 	}
 
 	constructor(device: T, platform: ISYPlatform) {

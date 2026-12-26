@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.addCallback = exports.addSetCallback = exports.addGetCallback = exports.wire = exports.clone = exports.isType = exports.onGet = exports.toFahrenheit = exports.toCelsius = exports.onSet = exports.cleanConfig = exports.isMatch = exports.Hap = exports.didFinishLaunching = void 0;
+exports.addCallback = exports.addSetCallback = exports.addGetCallback = exports.wire = exports.clone = exports.isType = exports.onGet = exports.toFahrenheit = exports.toCelsius = exports.settled = exports.onSet = exports.cleanConfig = exports.isMatch = exports.Hap = exports.didFinishLaunching = void 0;
 const isy_nodejs_1 = require("isy-nodejs");
 const ISYPlatform_1 = require("./ISYPlatform");
 exports.didFinishLaunching = Symbol('didFinishLaunching');
@@ -135,6 +135,17 @@ function onSet(character, func, converter) {
     return character.on("set" /* SET */, cfunc);
 }
 exports.onSet = onSet;
+function settled(promise, timeout) {
+    return new Promise((resolve) => {
+        const timer = setTimeout(resolve, timeout);
+        const finish = () => {
+            clearTimeout(timer);
+            resolve();
+        };
+        promise.then(finish, finish);
+    });
+}
+exports.settled = settled;
 function toCelsius(temp) {
     return ((temp - 32.0) * 5.0) / 9.0;
 }

@@ -69,8 +69,8 @@ class ISYFanAccessory extends ISYDeviceAccessory_1.ISYDeviceAccessory {
         this.fanService = fanService;
         if (this.device.light) {
             const lightService = this.platformAccessory.getOrAddService(plugin_1.Service.Lightbulb);
-            lightService.getCharacteristic(plugin_1.Characteristic.On).onSet(this.device.light.updateIsOn.bind(this.device.light)).onGet((() => this.device.light.isOn).bind(this));
-            lightService.getCharacteristic(plugin_1.Characteristic.Brightness).onSet(this.device.light.updateBrightnessLevel.bind(this.device.light)).onGet((() => this.device.light.brightnessLevel).bind(this));
+            lightService.getCharacteristic(plugin_1.Characteristic.On).onSet(this.bind(this.device.light.updateIsOn, this.device.light)).onGet((() => this.device.light.isOn).bind(this));
+            lightService.getCharacteristic(plugin_1.Characteristic.Brightness).onSet(this.bind(this.device.light.updateBrightnessLevel, this.device.light)).onGet((() => this.device.light.brightnessLevel).bind(this));
             this.lightService = lightService;
         }
         fanService.getCharacteristic(plugin_1.Characteristic.RotationSpeed).onSet(this.device.motor.updateFanSpeed.bind(this.device.motor), this.convertFrom.bind(this)).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({ minStep: 33.3 });
