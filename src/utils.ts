@@ -4,7 +4,7 @@ import * as HB from 'homebridge';
 
 import { Logger, Logging } from 'homebridge/lib/logger';
 import { Family, ISYDevice, ISYNode, ISYScene } from 'isy-nodejs';
-import { DeviceConfig, DeviceConfigDetail, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from 'typings/config';
+import { DeviceConfig, DeviceConfigDetail, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
 import { ISYPlatform } from './ISYPlatform';
 import { Characteristic, PlatformAccessory } from './plugin';
 
@@ -210,7 +210,7 @@ type T = typeof Characteristic;
 
 export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance: HB.Characteristic, characteristic?: K)
 {
-	return instance instanceof characteristic || instance.UUID === characteristic.UUID;
+	return instance.UUID === characteristic.UUID || instance instanceof characteristic;
 }
 
 // declare module 'homebridge/node_modules/homebridge/node_modules/hap-nodejs/dist/lib/Service' {
