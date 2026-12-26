@@ -2,7 +2,7 @@ const assert = require('assert');
 const { PlatformAccessory, Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 
 const { Thermostat } = Service;
-const { CoolingThresholdTemperature, CurrentTemperature, HeatingThresholdTemperature } = Characteristic;
+const { CoolingThresholdTemperature, CurrentTemperature, HeatingThresholdTemperature, TargetTemperature } = Characteristic;
 const THERMOSTAT = 'CC 0 4 1';
 const node = `<node flag="128" nodeDefId="Thermostat"><address>${THERMOSTAT}</address><name>Hall Thermostat</name><type>5.11.16.0</type><enabled>true</enabled><pnode>${THERMOSTAT}</pnode>
   <property id="ST" value="140" formatted="70" uom="101"/>
@@ -12,6 +12,9 @@ const node = `<node flag="128" nodeDefId="Thermostat"><address>${THERMOSTAT}</ad
   <property id="CLIHCS" value="0" formatted="Idle" uom="66"/>
   <property id="CLIFS" value="8" formatted="Auto" uom="99"/>
   <property id="CLIHUM" value="40" formatted="40%" uom="22"/></node>`;
+const inMode = (mode) => node.replace('id="CLIMD" value="1"', `id="CLIMD" value="${mode}"`);
+const COOL = 2;
+const AUTO = 3;
 
 describe('Thermostat', () => {
   it('starts up with a thermostat present and reads its temperatures', async () => {
@@ -58,5 +61,61 @@ describe('Thermostat', () => {
     await homekitSet(accessory(THERMOSTAT), Thermostat, CoolingThresholdTemperature, 20);
 
     assert.strictEqual(isy.state(THERMOSTAT, 'CLISPC'), 136);
+  });
+
+  it('reads the heat setpoint as the target temperature in heat mode', async () => {
+    const { accessory } = await startPlatform({ extraNodes: [node] });
+
+    assert.strictEqual(await homekitGet(accessory(THERMOSTAT), Thermostat, TargetTemperature), 20);
+  });
+
+  it('reads the cool setpoint as the target temperature in cool mode', async () => {
+    const { accessory } = await startPlatform({ extraNodes: [inMode(COOL)] });
+
+    assert.strictEqual(await homekitGet(accessory(THERMOSTAT), Thermostat, TargetTemperature), 25);
+  });
+
+  it('sends the target temperature as the heat setpoint in heat mode', async () => {
+    const { isy, accessory } = await startPlatform({ extraNodes: [node] });
+
+    await homekitSet(accessory(THERMOSTAT), Thermostat, TargetTemperature, 15);
+
+    assert.strictEqual(isy.state(THERMOSTAT, 'CLISPH'), 118);
+    assert.strictEqual(isy.state(THERMOSTAT, 'CLISPC'), 154);
+  });
+
+  it('sends the target temperature as the cool setpoint in cool mode', async () => {
+    const { isy, accessory } = await startPlatform({ extraNodes: [inMode(COOL)] });
+
+    await homekitSet(accessory(THERMOSTAT), Thermostat, TargetTemperature, 20);
+
+    assert.strictEqual(isy.state(THERMOSTAT, 'CLISPC'), 136);
+    assert.strictEqual(isy.state(THERMOSTAT, 'CLISPH'), 136);
+  });
+
+  it('leaves both setpoints alone when the target temperature is set in auto mode', async () => {
+    const { isy, accessory } = await startPlatform({ extraNodes: [inMode(AUTO)] });
+
+    await homekitSet(accessory(THERMOSTAT), Thermostat, TargetTemperature, 22);
+
+    assert.deepStrictEqual(isy.commands, []);
+  });
+
+  it('reports a heat setpoint change as the target temperature in heat mode', async () => {
+    const { isy, accessory } = await startPlatform({ extraNodes: [node] });
+
+    isy.setState(THERMOSTAT, 118, 'CLISPH');
+    await flush();
+
+    assert.strictEqual(pushedValue(accessory(THERMOSTAT), Thermostat, TargetTemperature), 15);
+  });
+
+  it('reports the cool setpoint as the target temperature once the mode changes to cool', async () => {
+    const { isy, accessory } = await startPlatform({ extraNodes: [node] });
+
+    isy.setState(THERMOSTAT, COOL, 'CLIMD');
+    await flush();
+
+    assert.strictEqual(pushedValue(accessory(THERMOSTAT), Thermostat, TargetTemperature), 25);
   });
 });
