@@ -38,7 +38,7 @@ export class ISYMotionSensorAccessory extends ISYDeviceAccessory<InsteonMotionSe
 			case 'motionDetected':
 				return { characteristicValue: propertyValue, characteristic: Characteristic.MotionDetected, service: this.motionSensorService };
 		}
-		return null;
+		return { characteristicValue: propertyValue, service: this.motionSensorService };
 
 	}
 

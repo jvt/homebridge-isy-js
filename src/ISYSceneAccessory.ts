@@ -5,13 +5,14 @@ import { InsteonDimmableDevice, InsteonFanDevice, InsteonKeypadButtonDevice, Ins
 
 import type { Categories } from 'homebridge';
 import { ISYAccessory } from './ISYAccessory';
+import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 
 export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBULB> {
 	public dimmable: boolean;
 	public lights: InsteonRelayDevice[];
 
-	constructor(scene: ISYScene, platform) {
+	constructor(scene: ISYScene, platform: ISYPlatform) {
 		super(scene, platform);
 		this.category = HAP.Categories.LIGHTBULB;
 

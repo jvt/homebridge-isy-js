@@ -14,7 +14,7 @@ export class ISYOnOffOutletAccessory extends ISYDeviceAccessory<InsteonOnOffOutl
 		return this.primaryService;
 	}
 
-	public _outlet2Service: HAPService;
+	public _outlet2Service?: HAPService;
 
 	public get outlet2Service(): HAPService {
 
@@ -25,21 +25,22 @@ export class ISYOnOffOutletAccessory extends ISYDeviceAccessory<InsteonOnOffOutl
 
 	}
 
-	public map(propertyName, propertyValue) {
+	public map(propertyName: string, propertyValue: any) {
 		if (propertyName === 'outlet1.ST') {
 			return { characteristicValue: propertyValue, characteristic: Characteristic.On, service: this.outlet1Service };
 		} else if (propertyName === 'outlet2.ST') {
 			return { characteristicValue: propertyValue, characteristic: Characteristic.On, service: this.outlet2Service };
 		}
+		return { characteristicValue: propertyValue, service: this.outlet1Service };
 	}
 
 	public setupServices() {
 		super.setupServices();
 
-		this.outlet1Service.getCharacteristic(Characteristic.On).onSet((this.device.outlet1.updateIsOn).bind(this.device.outlet1));
+		this.outlet1Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet1.updateIsOn(value as boolean));
 		this.outlet1Service.getCharacteristic(Characteristic.On).onGet(() => this.outlet1.isOn);
 		this.outlet1Service.getCharacteristic(Characteristic.OutletInUse).onGet(() => true);
-		this.outlet2Service.getCharacteristic(Characteristic.On).onSet((this.device.outlet2.updateIsOn).bind(this.device.outlet2));
+		this.outlet2Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet2.updateIsOn(value as boolean));
 		this.outlet2Service.getCharacteristic(Characteristic.On).onGet(() => this.outlet2.isOn);
 		this.outlet2Service.getCharacteristic(Characteristic.OutletInUse).onGet(() => true);
 	}

@@ -23,13 +23,14 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 		if (propertyName === 'motor.ST') {
 
 			return { characteristicValue: this.convertTo(propertyName, propertyValue), characteristic: Characteristic.RotationSpeed, service: this.fanService };
-		} else if (propertyName === 'light.ST') {
+		} else if (propertyName === 'light.ST' && this.lightService) {
 			return { characteristicValue: propertyValue, characteristic: Characteristic.Brightness, service: this.lightService };
 		}
+		return { characteristicValue: propertyValue, service: this.fanService };
 
 	}
 
-	public convertTo(propertyName, value: any) {
+	public convertTo(propertyName: string, value: any) {
 		if (propertyName === 'motor.ST') {
 			if (value === States.Fan.High) {
 				return 99.9;
@@ -87,7 +88,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 		const rotationSpeed = fanService.getCharacteristic(Characteristic.RotationSpeed);
 		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(this.convertFrom(rotationSpeed, value))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
-		fanService.getCharacteristic(Characteristic.On).onSet(this.device.motor.updateIsOn.bind(this.device.motor)).onGet((() => this.device.motor.isOn).bind(this));
+		fanService.getCharacteristic(Characteristic.On).onSet((value) => this.device.motor.updateIsOn(value as boolean)).onGet((() => this.device.motor.isOn).bind(this));
 
 		fanService.isPrimaryService = true;
 		this.primaryService = fanService;

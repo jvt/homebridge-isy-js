@@ -3,15 +3,13 @@ import './utils';
 import type { InsteonThermostatDevice } from 'isy-nodejs';
 import { Props } from 'isy-nodejs';
 
-import type { Categories } from 'homebridge';
+import type { Categories, CharacteristicValue } from 'homebridge';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, HAP, Service } from './plugin';
 
 // import { Service } from 'homebridge/node_modules/hap-nodejs/dist/lib/Service';
 // import { Characteristic } from 'homebridge/node_modules/hap-nodejs/dist/lib/Characteristic';
 export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostatDevice, Categories.THERMOSTAT> {
-	public targetTemperature: number;
-
 	public toCelsius(temp: number): any {
 		return ((temp - 32.0) * 5.0) / 9.0;
 	}
@@ -107,9 +105,9 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		//   .on(HAP.CharacteristicEventTypes.SET, this.setThermostatRotationSpeed.bind(this));
 
 	}
-	public setCoolSetPoint(temp: number, callback: (...any: any[]) => void) {
+	public setCoolSetPoint(temp: CharacteristicValue, callback: (...any: any[]) => void) {
 		this.logger.info(`Sending command to set cool set point (pre-translate) to: ${temp}`);
-		const newSetPoint = this.toFahrenheit(temp);
+		const newSetPoint = this.toFahrenheit(Number(temp));
 		this.logger.info(`Sending command to set cool set point to: ${newSetPoint}`);
 		if (Math.abs(newSetPoint - this.device.coolSetPoint) >= 1) {
 			this.device.updateCoolSetPoint(newSetPoint).handleWith(callback);
@@ -118,9 +116,9 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 			callback();
 		}
 	}
-	public setHeatSetPoint(temp: number, callback: (...any: any[]) => void) {
+	public setHeatSetPoint(temp: CharacteristicValue, callback: (...any: any[]) => void) {
 		this.logger.info(`Sending command to set heat set point (pre-translate) to: ${temp}`);
-		const newSetPoint = this.toFahrenheit(temp);
+		const newSetPoint = this.toFahrenheit(Number(temp));
 		this.logger.info(`Sending command to set heat set point to: ${newSetPoint}`);
 		if (Math.abs(newSetPoint - this.device.heatSetPoint) >= 1) {
 			this.device

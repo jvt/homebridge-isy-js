@@ -94,7 +94,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	// Checks the device against the configuration to see if it should be ignored.
 	// TODO: allow multiple rules...
 	public shouldIgnore(device: ISYNode) {
-		const configs = this.deviceConfigMap.get(device.address);
+		const configs = this.deviceConfigMap.get(device.address) ?? [];
 		if (this.config.deviceDefaults?.exclude) {
 			const include = configs.find((q: DeviceConfig, r: number, z: DeviceConfig[]) => {
 				return isMatch(device, q.filter) && !q.exclude;
@@ -105,7 +105,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 			}
 			return true;
 		} else {
-			const ignore = configs?.find((p, q, r) => p.exclude);
+			const ignore = configs.find((p, q, r) => p.exclude);
 			if (ignore) {
 				const include = configs.find((q: DeviceConfig, r: number, z: DeviceConfig[]) => {
 					return isMatch(device, q.filter) && !q.exclude;
@@ -122,10 +122,10 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	}
 
 	public rename(device: ISYNode) {
-		const configs = this.deviceConfigMap.get(device.address);
+		const configs = this.deviceConfigMap.get(device.address) ?? [];
 
-		const renameRule = configs?.find((p, q, r) => p.newName);
-		if (renameRule) {
+		const renameRule = configs.find((p, q, r) => p.newName);
+		if (renameRule?.newName) {
 			device.displayName = renameRule.newName;
 			this.log(`Device: ${device.displayName} was renamed due to rule: `, JSON.stringify(renameRule));
 			return;
@@ -224,7 +224,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 			this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
 			for (const device of deviceList.values()) {
 				const configs = [];
-				for (const config of this.config.devices) {
+				for (const config of this.config.devices ?? []) {
 					if (isMatch(device, config.filter)) {
 						configs.push(config);
 				/* 		this.log.debug('Config', JSON.stringify(config, null, '\t'),
@@ -235,7 +235,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 			}
 			for (const device of this.isy.sceneList.values()) {
 				const configs = [];
-				for (const config of this.config.devices) {
+				for (const config of this.config.devices ?? []) {
 					if (isMatch(device, config.filter)) {
 						configs.push(config);
 					/* 	this.log.debug('Config', JSON.stringify(config, null, '\t'),
@@ -245,7 +245,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 				this.deviceConfigMap.set(device.address, configs);
 			}
 			for (const device of deviceList.values()) {
-				let homeKitDevice: ISYAccessory<any, any>;
+				let homeKitDevice: ISYAccessory<any, any> | null;
 
 				const garageInfo = this.getGarageEntry(device.address);
 				if (!this.shouldIgnore(device) && !device.hidden) {
@@ -263,7 +263,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 						let relayAddress = device.address.substr(0, device.address.length - 1);
 						relayAddress += `2`;
 						const relayDevice = this.isy.getDevice(relayAddress);
-						homeKitDevice = new ISYGarageDoorAccessory(device, relayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
+						homeKitDevice = new ISYGarageDoorAccessory(device as InsteonRelayDevice, relayDevice as InsteonRelayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
 					} else {
 						homeKitDevice = this.createAccessory(device);
 					}
@@ -324,7 +324,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 		});
 	}
 
-	public createAccessory(device: ISYDevice<any>): ISYAccessory<any, any> {
+	public createAccessory(device: ISYDevice<any>): ISYAccessory<any, any> | null {
 
 		if (device instanceof InsteonKeypadDimmerDevice) {
 			return new ISYKeypadDimmerAccessory(device, this);

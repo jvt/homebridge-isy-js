@@ -1,5 +1,5 @@
 import type * as HB from 'homebridge';
-import type { CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Logging, WithUUID } from 'homebridge';
+import type { CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Logging, LogLevel, WithUUID } from 'homebridge';
 import type { ISYNode } from 'isy-nodejs';
 import { Family, ISYDevice } from 'isy-nodejs';
 import type { LoggerLike } from 'isy-nodejs/lib/Utils';
@@ -101,7 +101,7 @@ export function cleanConfig(config: PlatformConfig) {
 				l.filter.folder = i.folder;
 				l.filter.filterType = 'folder';
 			} else if (i.family && i.family !== '') {
-				l.filter.family = Family[i.family];
+				l.filter.family = Family[i.family as keyof typeof Family];
 				l.filter.filterType = 'family';
 			} else if (i.nodeDef && i.nodeDef !== '') {
 				l.filter.nodeDef = i.nodeDef;
@@ -170,7 +170,7 @@ export function toFahrenheit(temp: number): any {
 	return Math.round((temp * 9.0) / 5.0 + 32.0);
 }
 
-export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance: HB.Characteristic, characteristic?: K)
+export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance: HB.Characteristic, characteristic: K)
 {
 	return instance.UUID === characteristic.UUID || instance instanceof characteristic;
 }
@@ -201,19 +201,13 @@ export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 	copy.error = logger.error.bind(copy);
 	copy.warn = logger.warn.bind(copy);
 
-	copy.trace = ((message: ConcatArray<string>, ...args: any[]) => {
-		// onst newMsg = chalk.dim(msg);
-		if (copy.isTraceEnabled) {
-			copy.log.apply(this, ['trace'].concat(message).concat(args));
-		}
-	}).bind(copy);
+	copy.trace = (message: any, ...args: any[]) => {
+		copy.log('trace' as LogLevel, message, ...args);
+	};
 
-	copy.fatal = ((message: ConcatArray<string>, ...args: any[]) => {
-		// onst newMsg = chalk.dim(msg);
-		if (copy.isFatalEnabled()) {
-			copy.log.apply(this, ['fatal'].concat(message).concat(args));
-		}
-	}).bind(copy);
+	copy.fatal = (message: any, ...args: any[]) => {
+		copy.log('fatal' as LogLevel, message, ...args);
+	};
 
 	return copy;
 
