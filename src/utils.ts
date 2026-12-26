@@ -1,19 +1,9 @@
-import * as log4js from '@log4js-node/log4js-api';
-import { CharacteristicEventTypes, CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Service, WithUUID } from 'hap-nodejs';
-import * as HB from 'homebridge';
-
-import { Logger, Logging } from 'homebridge/lib/logger';
+import type * as HB from 'homebridge';
+import type { CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue, Logging, WithUUID } from 'homebridge';
 import { Family, ISYDevice, ISYNode, ISYScene } from 'isy-nodejs';
+import type { LoggerLike } from 'isy-nodejs/lib/Utils';
 import { DeviceConfig, DeviceConfigDetail, DeviceFilterRule, IgnoreDeviceRule, PlatformConfig, RenameDeviceRule } from '../typings/config';
 import { ISYPlatform } from './ISYPlatform';
-import { Characteristic, PlatformAccessory } from './plugin';
-
-// import * as service from 'homebridge/node_modules/homebridge/node_modules/hap-nodejs/dist/lib/Service';
-import { Characteristic as C } from 'homebridge';
-
-export const didFinishLaunching: symbol = Symbol('didFinishLaunching');
-
-export let Hap;
 
 declare global {
 	interface Promise<T> {
@@ -160,17 +150,6 @@ export function cleanConfig(config: PlatformConfig) {
 	return config;
 }
 
-export function onSet<T extends CharacteristicValue>(character: HB.Characteristic, func: (arg: T) => Promise<any>, converter?: (char: WithUUID<HB.Characteristic>, arg: CharacteristicValue) => any): HB.Characteristic {
-	let tfunc = func;
-	if (converter) {
-		console.log('Converter added');
-		tfunc = (arg: T) => func(converter(character, arg));
-	}
-	const cfunc = addSetCallback<T>(tfunc);
-
-	return character.on(CharacteristicEventTypes.SET, cfunc);
-}
-
 export function settled(promise: Promise<any>, timeout: number): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(resolve, timeout);
@@ -189,78 +168,17 @@ export function toFahrenheit(temp: number): any {
 	return Math.round((temp * 9.0) / 5.0 + 32.0);
 }
 
-// export function onGetAsync<T>(character: characteristic.Characteristic, func: (arg: CharacteristicValue) => Promise<T>): characteristic.Characteristic {
-
-// 	const cfunc = addGetCallback(func)
-
-// 	return character.on(CharacteristicEventTypes.GET, cfunc);
-// }
-
-
-export function onGet<T extends CharacteristicValue>(character: HB.Characteristic, func: () => T): HB.Characteristic {
-
-	const cfunc = (cb: CharacteristicGetCallback) => {
-		cb(null, func());
-	};
-
-	return character.on(CharacteristicEventTypes.GET, cfunc);
-}
-
-type T = typeof Characteristic;
-
 export function isType<K extends WithUUID<{new ():HB.Characteristic}>>(instance: HB.Characteristic, characteristic?: K)
 {
 	return instance.UUID === characteristic.UUID || instance instanceof characteristic;
 }
 
-// declare module 'homebridge/node_modules/homebridge/node_modules/hap-nodejs/dist/lib/Service' {
-
-// 	export interface Service {
-
-// 		updateCharacteristic<T extends WithUUID<typeof characteristic.Characteristic>>(name: T, value: CharacteristicValue): void;
-
-// 	}
-
-// }
-
-export interface LoggerLike extends Partial<log4js.Logger> {
-	prefix?: string;
-	(msg: any): void;
-	default(msg: any): void;
-
-}
-
-declare module 'homebridge/lib/platformAccessory' {
-	export interface PlatformAccessory {
-		getOrAddService<T extends WithUUID<typeof Service>>(service: T): Service;
-
-	}
-}
-
-declare module 'homebridge/lib/logger' {
-	export interface Logger extends LoggerLike {
-
-	}
-
-	export interface Logging extends LoggerLike {
-
-	}
-}
-
-declare module 'hap-nodejs/dist/lib/Characteristic' {
-	export interface Characteristic {
-		onSet<T extends CharacteristicValue>(func: (...args: any) => Promise<T>, converter?: (char: HB.Characteristic, arg: CharacteristicValue) => any): HB.Characteristic;
-		onGet<T extends CharacteristicValue>(func: () => T | Promise<T>, converter?: (char: HB.Characteristic, arg: CharacteristicValue) => any): HB.Characteristic;
-
-	}
-}
-
-export function clone(logger: Logging, prefix: string): Logging {
+export function clone(logger: Logging, prefix: string): Logging & LoggerLike {
 
 	const copy1 = { ...logger };
 	copy1.prefix = copy1.prefix = prefix ?? logger.prototype;
 
-	const copy = logger.info.bind(copy1) as Logging;
+	const copy = logger.info.bind(copy1) as Logging & LoggerLike;
 	Object.assign(copy, logger);
 	copy.prefix = prefix ?? logger.prefix;
 
@@ -290,48 +208,14 @@ export function clone(logger: Logging, prefix: string): Logging {
 
 	copy.fatal = ((message: ConcatArray<string>, ...args: any[]) => {
 		// onst newMsg = chalk.dim(msg);
-		if (logger?.isFatalEnabled) {
-			logger.log.apply(this, ['fatal'].concat(message).concat(args));
+		if (copy.isFatalEnabled()) {
+			copy.log.apply(this, ['fatal'].concat(message).concat(args));
 		}
 	}).bind(copy);
 
 	return copy;
 
 }
-
-export function wire(logger: Logging) {
-
-	logger.isDebugEnabled = () => ISYPlatform.Instance.debugLoggingEnabled;
-
-	logger.isErrorEnabled = () => true;
-
-	logger.isWarnEnabled = () => true;
-
-	logger.isFatalEnabled = () => true;
-
-	logger.isTraceEnabled = () => true;
-
-	logger.trace = ((message, ...args: any[]) => {
-		// onst newMsg = chalk.dim(msg);
-		if (logger.isTraceEnabled()) {
-			logger.log.apply(this, ['trace'].concat(message).concat(args));
-		}
-	}).bind(logger);
-
-	logger.fatal = ((message, ...args: any[]) => {
-		// onst newMsg = chalk.dim(msg);
-		if (logger.isFatalEnabled()) {
-			logger.log.apply(this, ['fatal'].concat(message).concat(args));
-		}
-	}).bind(logger);
-
-}
-
-// (service.Service.prototype as any).changeCharacteristic = (name: WithUUID<typeof Characteristic>, value: CharacteristicValue) => {
-
-// 	const t = this as unknown as service.Service;
-// 	t.getCharacteristic(name).updateValue(value);
-// };
 
 Promise.prototype.handleWith = async function <T extends CharacteristicValue>(callback: CharacteristicGetCallback | CharacteristicSetCallback): Promise<void> {
 	return (this as Promise<T>).then((value) => {
@@ -340,59 +224,3 @@ Promise.prototype.handleWith = async function <T extends CharacteristicValue>(ca
 		callback(new Error(msg), msg);
 	});
 };
-
-export function addGetCallback<T extends CharacteristicValue>(func: (...args: any[]) => Promise<T>): (arg: any, cb: CharacteristicGetCallback) => void {
-
-	return (arg: any, cb: CharacteristicGetCallback) => {
-		// assumption is function has signature of (val, callback, args..)
-
-		try {
-
-			func(arg).handleWith(cb);
-		} catch {
-			throw new Error('Last argument of callback is not a function.');
-		}
-
-	};
-
-}
-
-export function addSetCallback<T extends CharacteristicValue>(func: (arg: T) => Promise<any>): (arg: T, cb: CharacteristicSetCallback) => void {
-
-	return (arg: T, cb: CharacteristicSetCallback) => {
-		// assumption is function has signature of (val, callback, args..)
-
-		// const n = newArgs[1];
-
-		try {
-
-			func(arg).handleWith(cb);
-		} catch (e)
-		{
-			throw e;
-		}
-
-	};
-
-}
-
-export function addCallback<T>(func: (...args: any[]) => Promise<T>): (arg: any, cb: CharacteristicSetCallback) => void {
-
-	return (arg: any, cb: CharacteristicSetCallback) => {
-		// assumption is function has signature of (val, callback, args..)
-		console.log('entering new function');
-		console.log(arg);
-
-		// const n = newArgs[1];
-
-		try {
-			console.log(func);
-			console.log(cb);
-			func(arg).handleWith(cb);
-		} catch {
-			throw new Error('Last argument of callback is not a function.');
-		}
-
-	};
-
-}

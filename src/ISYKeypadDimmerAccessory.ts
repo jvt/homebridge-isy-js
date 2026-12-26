@@ -1,12 +1,11 @@
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonDimmableDevice, InsteonKeypadDimmerDevice } from 'isy-nodejs';
 import { ISYDimmableAccessory } from './ISYDimmableAccessory';
 import { ISYRelayAccessory } from './ISYRelayAccessory';
 import './utils';
 
-import { ButtonEvent } from 'hap-nodejs/dist/lib/gen/HomeKit-Remote';
 
-import { Characteristic, generate, Service } from './plugin';
+import { Characteristic, generate, HAP, Service } from './plugin';
 import { ISYPlatform } from './ISYPlatform';
 
 export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> extends ISYDimmableAccessory<T> {
@@ -14,10 +13,10 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 		``
 		super(device, platform);
 		this.UUID = generate(`${device.isy.address}:${device.address}0`);
-		this.category = Categories.LIGHTBULB;
+		this.category = HAP.Categories.LIGHTBULB;
 		this.displayName =  this.device.displayName;
 
-		// this.category = Categories.Pro
+		// this.category = HAP.Categories.Pro
 	}
 	// Handles the identify command
 	// Handles request to set the current powerstate from homekit. Will ignore redundant commands.
@@ -42,7 +41,7 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 		// this.platformAccessory.removeService(this.primaryService);
 		let index = 1;
 		for (const child of this.device.children) {
-			const serv = this.platformAccessory.getServiceByUUIDAndSubType(Service.StatelessProgrammableSwitch, child.address);
+			const serv = this.platformAccessory.getServiceById(Service.StatelessProgrammableSwitch, child.address);
 			const service = serv ?? this.platformAccessory.addService(new Service.StatelessProgrammableSwitch(child.displayName, child.address));
 			index++;
 			service.getCharacteristic(Characteristic.ServiceLabelIndex).updateValue(index);
@@ -65,7 +64,7 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 				}
 			});
 		}
-		const s1 = this.platformAccessory.getServiceByUUIDAndSubType(Service.StatelessProgrammableSwitch, this.device.address) ?? this.platformAccessory.addService(new Service.StatelessProgrammableSwitch(this.device.displayName + ' (Button)', this.device.address));
+		const s1 = this.platformAccessory.getServiceById(Service.StatelessProgrammableSwitch, this.device.address) ?? this.platformAccessory.addService(new Service.StatelessProgrammableSwitch(`${this.device.displayName} Button`, this.device.address));
 		s1.getCharacteristic(Characteristic.ServiceLabelIndex).updateValue(1);
 		this.device.on('ControlTriggered',  (controlName: string) => {
 			switch (controlName) {
@@ -82,9 +81,8 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 			}
 		});
 
-		this.platformAccessory.category = Categories.LIGHTBULB;
+		this.platformAccessory.category = HAP.Categories.LIGHTBULB;
 		this.primaryService.setPrimaryService(true);
-		this.platformAccessory._associatedHAPAccessory.setPrimaryService(this.primaryService);
 		// this.primaryService.getCharacteristic(Characteristic.Brightness).setProps({maxValue: this.devi;ce.OL});
 
 	}

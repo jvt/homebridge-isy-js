@@ -1,15 +1,15 @@
 
-import { Categories } from 'homebridge';
+import type { Categories } from 'homebridge';
 import { InsteonDimmableDevice, InsteonRelayDevice } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 import './utils';
 
 export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAccessory<T, Categories.SWITCH | Categories.LIGHTBULB | Categories.OUTLET> {
 
 	constructor(device: T, platform) {
 		super(device, platform);
-		this.category = Categories.SWITCH;
+		this.category = HAP.Categories.SWITCH;
 		this.dimmable = device instanceof InsteonDimmableDevice;
 
 	}
@@ -35,7 +35,7 @@ export class ISYRelayAccessory<T extends InsteonRelayDevice> extends ISYDeviceAc
 	// Returns the set of services supported by this object.
 	public setupServices() {
 		super.setupServices();
-		this.primaryService = this.platformAccessory.getOrAddService(Service.Switch);
+		this.primaryService = this.getOrAddService(Service.Switch);
 		this.primaryService.getCharacteristic(Characteristic.On).onGet(() => this.device.isOn).onSet(this.bind(this.device.updateIsOn));
 
 	}

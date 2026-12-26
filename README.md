@@ -8,7 +8,7 @@ Fork of [homebridge-isy](https://github.com/pradeepmouli/homebridge-isy-js) by p
 
 # Major Updates
 
-Requires [Homebridge v1.0+](https://github.com/homebridge/homebridge). Please see revised installation notes below.
+Requires [Homebridge](https://github.com/homebridge/homebridge) 1.8 or newer, including Homebridge 2, on Node 22 or 24. Please see revised installation notes below.
 
 ### New Functionality
 
@@ -58,7 +58,7 @@ Requires [Homebridge v1.0+](https://github.com/homebridge/homebridge). Please se
 
 ## Installation
 
-1. Install homebridge using: npm install -g homebridge@beta
+1. Install homebridge using: npm install -g homebridge
 2. Install this plugin using: npm install -g homebridge-isy-plus
 3. Update your configuration file. See sampleconfig.json in this repository for a sample. Please note that the platform name has been changed to "ISY".
 
@@ -249,7 +249,7 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
 
 ## Testing
 
-Use Node 22 or 24 (`nvm install` picks up 22 from `.nvmrc`), then run `npm ci` and `npm test`.
+Use Node 22 or 24 (`nvm install` picks up 22 from `.nvmrc`), then run `npm ci` and `npm test`. That tests against Homebridge 2. Run `npm run test:homebridge-1` to test the same build against Homebridge 1.
 
 The tests run the built plugin with the real Homebridge and isy-nodejs packages against a simulated ISY on 5.x firmware. HTTP and websocket connections to the ISY are stubbed, so networking is not covered. Skipped tests give the reason in their title.
 

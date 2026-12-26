@@ -2,9 +2,9 @@ import './utils';
 
 import { InsteonThermostatDevice, Props } from 'isy-nodejs';
 
-import { Categories, CharacteristicEventTypes } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 
 // import { Service } from 'homebridge/node_modules/hap-nodejs/dist/lib/Service';
 // import { Characteristic } from 'homebridge/node_modules/hap-nodejs/dist/lib/Characteristic';
@@ -83,27 +83,27 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 	}
 	public setupServices() {
 		super.setupServices();
-		this.primaryService = this.platformAccessory.getOrAddService(Service.Thermostat);
+		this.primaryService = this.getOrAddService(Service.Thermostat);
 		// primaryService.getCharacteristic(Characteristic.TargetTemperature).on("get", this.getTargetTemperature.bind(this));
 		// primaryService.getCharacteristic(Characteristic.TargetTemperature).on("set", this.setTargetTemperature.bind(this));
 		this.primaryService.setCharacteristic(Characteristic.TemperatureDisplayUnits, 1);
 		if (!this.primaryService.testCharacteristic(Characteristic.CurrentFanState)) {
 			this.primaryService.addCharacteristic(Characteristic.CurrentFanState);
 		}
-		this.primaryService.getCharacteristic(Characteristic.CurrentFanState).on(CharacteristicEventTypes.GET, (f) => this.getFanMode(f));
-		this.primaryService.getCharacteristic(Characteristic.CurrentTemperature).on(CharacteristicEventTypes.GET, this.getCurrentTemperature.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).on(CharacteristicEventTypes.GET, this.getCoolSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).on(CharacteristicEventTypes.SET, this.setCoolSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).on(CharacteristicEventTypes.GET, this.getHeatSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).on(CharacteristicEventTypes.SET, this.setHeatSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CurrentHeatingCoolingState).on(CharacteristicEventTypes.GET, this.getOperatingMode.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).on(CharacteristicEventTypes.GET, this.getMode.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).on(CharacteristicEventTypes.SET, this.setHeatingCoolingMode.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CurrentRelativeHumidity).on(CharacteristicEventTypes.GET, this.getHumidity.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.CurrentFanState).on(HAP.CharacteristicEventTypes.GET, (f) => this.getFanMode(f));
+		this.primaryService.getCharacteristic(Characteristic.CurrentTemperature).on(HAP.CharacteristicEventTypes.GET, this.getCurrentTemperature.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).on(HAP.CharacteristicEventTypes.GET, this.getCoolSetPoint.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).on(HAP.CharacteristicEventTypes.SET, this.setCoolSetPoint.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).on(HAP.CharacteristicEventTypes.GET, this.getHeatSetPoint.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).on(HAP.CharacteristicEventTypes.SET, this.setHeatSetPoint.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.CurrentHeatingCoolingState).on(HAP.CharacteristicEventTypes.GET, this.getOperatingMode.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).on(HAP.CharacteristicEventTypes.GET, this.getMode.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).on(HAP.CharacteristicEventTypes.SET, this.setHeatingCoolingMode.bind(this));
+		this.primaryService.getCharacteristic(Characteristic.CurrentRelativeHumidity).on(HAP.CharacteristicEventTypes.GET, this.getHumidity.bind(this));
 
 		// primaryService
 		//   .getCharacteristic(Characteristic.RotationSpeed)
-		//   .on(CharacteristicEventTypes.SET, this.setThermostatRotationSpeed.bind(this));
+		//   .on(HAP.CharacteristicEventTypes.SET, this.setThermostatRotationSpeed.bind(this));
 
 	}
 	public setCoolSetPoint(temp: number, callback: (...any: any[]) => void) {

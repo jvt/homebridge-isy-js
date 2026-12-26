@@ -1,6 +1,6 @@
 import './utils';
 
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonDoorWindowSensorDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
@@ -16,6 +16,7 @@ export class ISYDoorWindowSensorAccessory extends ISYDeviceAccessory<InsteonDoor
 		const o = super.map(propertyName, propertyValue);
 		if (propertyName === 'ST') {
 			o.characteristic = Characteristic.ContactSensorState;
+			o.characteristicValue = propertyValue ? Characteristic.ContactSensorState.CONTACT_NOT_DETECTED : Characteristic.ContactSensorState.CONTACT_DETECTED;
 		}
 		return o;
 	}
@@ -26,7 +27,7 @@ export class ISYDoorWindowSensorAccessory extends ISYDeviceAccessory<InsteonDoor
 	public setupServices() {
 		super.setupServices();
 
-		const sensorService = this.platformAccessory.getOrAddService(Service.ContactSensor);
+		const sensorService = this.getOrAddService(Service.ContactSensor);
 		this.primaryService = sensorService;
 		sensorService.getCharacteristic(Characteristic.ContactSensorState).onGet(() => this.device.isOpen);
 

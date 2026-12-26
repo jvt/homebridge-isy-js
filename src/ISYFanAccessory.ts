@@ -1,23 +1,19 @@
 import './ISYPlatform';
 
-import { Categories, WithUUID } from 'hap-nodejs';
-import { Fan, Lightbulb } from 'hap-nodejs/dist/lib/gen/HomeKit';
-import * as HB from 'homebridge';
+import type { Categories } from 'homebridge';
+import type * as HB from 'homebridge';
 import { InsteonFanDevice, States } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { ISYPlatform } from './ISYPlatform';
-import { Characteristic, Service } from './plugin';
+import { Characteristic, HAP, Service } from './plugin';
 import { isType } from './utils';
 
-
-
-type t = typeof Characteristic.RotationSpeed;
 export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Categories.FAN> {
-	public fanService!: Fan;
-	public lightService?: Lightbulb;
+	public fanService!: HB.Service;
+	public lightService?: HB.Service;
 	constructor(device: InsteonFanDevice, platform: ISYPlatform) {
 		super(device, platform);
-		this.category = Categories.FAN;
+		this.category = HAP.Categories.FAN;
 
 	}
 
@@ -79,16 +75,17 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 	// Returns the services supported by the fan device.
 	public setupServices() {
 		super.setupServices();
-		const fanService = this.platformAccessory.getOrAddService(Service.Fan);
+		const fanService = this.getOrAddService(Service.Fan);
 		this.fanService = fanService;
 		if (this.device.light) {
-			const lightService = this.platformAccessory.getOrAddService(Service.Lightbulb);
+			const lightService = this.getOrAddService(Service.Lightbulb);
 			lightService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.light.updateIsOn, this.device.light)).onGet((() => this.device.light.isOn).bind(this));
 			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.light.updateBrightnessLevel, this.device.light)).onGet((() => this.device.light.brightnessLevel).bind(this));
 			this.lightService = lightService;
 		}
 
-		fanService.getCharacteristic(Characteristic.RotationSpeed).onSet(this.device.motor.updateFanSpeed.bind(this.device.motor), this.convertFrom.bind(this)).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
+		const rotationSpeed = fanService.getCharacteristic(Characteristic.RotationSpeed);
+		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(this.convertFrom(rotationSpeed, value))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
 		fanService.getCharacteristic(Characteristic.On).onSet(this.device.motor.updateIsOn.bind(this.device.motor)).onGet((() => this.device.motor.isOn).bind(this));
 
 		fanService.isPrimaryService = true;

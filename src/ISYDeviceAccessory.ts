@@ -1,4 +1,4 @@
-import { Categories } from 'hap-nodejs';
+import type { Categories } from 'homebridge';
 import { InsteonBaseDevice } from 'isy-nodejs';
 import { ISYAccessory } from './ISYAccessory';
 

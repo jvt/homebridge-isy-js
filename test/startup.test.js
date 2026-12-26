@@ -1,6 +1,5 @@
 const assert = require('assert');
-const { PlatformAccessory } = require('homebridge/lib/platformAccessory');
-const { Service, Characteristic, flush, pushedValue, startPlatform } = require('./support/platform');
+const { HomebridgeAPI, PlatformAccessory, Service, Characteristic, flush, pushedValue, startPlatform } = require('./support/platform');
 
 const LOCK_EXCLUDED = { filter: { filterType: 'address', address: '29 3D E2' }, exclude: true };
 const SCENES_EXCLUDED = { filter: { filterType: 'family', family: 'Scene' }, exclude: true };
@@ -19,6 +18,16 @@ function addresses(accessories) {
 }
 
 describe('Startup', () => {
+  it('leaves the classes it shares with other plugins unchanged', async () => {
+    const { hap, platformAccessory } = new HomebridgeAPI();
+    const shared = [hap.Characteristic.prototype, hap.Service.prototype, platformAccessory.prototype];
+    const before = shared.map((prototype) => Object.getOwnPropertyDescriptors(prototype));
+
+    await startPlatform();
+
+    assert.deepStrictEqual(shared.map((prototype) => Object.getOwnPropertyDescriptors(prototype)), before);
+  });
+
   it('creates the right type of accessory for each device', async () => {
     const { accessories } = await startPlatform();
 

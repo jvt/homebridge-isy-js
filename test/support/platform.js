@@ -1,13 +1,16 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { User } = require('homebridge/lib/user');
+
+const homebridge = path.dirname(require.resolve(process.env.HOMEBRIDGE || 'homebridge'));
+const { User } = require(path.join(homebridge, 'user.js'));
+const { PlatformAccessory } = require(path.join(homebridge, 'platformAccessory.js'));
+const { HomebridgeAPI } = require(path.join(homebridge, 'api.js'));
 
 const storage = fs.mkdtempSync(path.join(os.tmpdir(), 'homebridge-isy-test-'));
 User.setStoragePath(storage);
 process.on('exit', () => fs.rmSync(storage, { recursive: true, force: true }));
 
-const { HomebridgeAPI } = require('homebridge/lib/api');
 const { FakeIsy } = require('./fake-isy');
 const plugin = require('../../dist/plugin');
 
@@ -102,7 +105,7 @@ function withTimeout(description, run) {
 
 function homekitGet(accessory, service, type) {
   const target = characteristic(accessory, service, type);
-  return withTimeout(`Get ${target.displayName}`, (callback) => target.getValue(callback));
+  return target.handleGetRequest();
 }
 
 async function homekitSet(accessory, service, type, value) {
@@ -117,6 +120,8 @@ function pushedValue(accessory, service, type) {
 
 module.exports = {
   Characteristic,
+  HomebridgeAPI,
+  PlatformAccessory,
   Service,
   characteristic,
   flush,
