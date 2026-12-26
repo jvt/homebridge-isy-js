@@ -8,6 +8,17 @@ import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, HAP, Service } from './plugin';
 
+// isy-nodejs declares these values as strings, but it sends Number(value) to the ISY and stores the
+// value as given. HomeKit supplies numbers, and the redundant-command checks below compare against
+// the stored value, so the values must stay numbers.
+declare module 'isy-nodejs/lib/Devices/Insteon/InsteonThermostatDevice' {
+	interface InsteonThermostatDevice {
+		updateCoolSetPoint(value: number): Promise<unknown>;
+		updateHeatSetPoint(value: number): Promise<unknown>;
+		updateMode(value: number): Promise<unknown>;
+	}
+}
+
 // import { Service } from 'homebridge/node_modules/hap-nodejs/dist/lib/Service';
 // import { Characteristic } from 'homebridge/node_modules/hap-nodejs/dist/lib/Characteristic';
 export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostatDevice, Categories.THERMOSTAT> {
@@ -111,7 +122,7 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		const newSetPoint = this.toFahrenheit(Number(temp));
 		this.logger.info(`Sending command to set cool set point to: ${newSetPoint}`);
 		if (Math.abs(newSetPoint - this.device.coolSetPoint) >= 1) {
-			this.device.updateCoolSetPoint(newSetPoint as unknown as string).handleWith(callback);
+			this.device.updateCoolSetPoint(newSetPoint).handleWith(callback);
 		} else {
 			this.logger.info(`Command does not change actual set point`);
 			callback();
@@ -123,7 +134,7 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		this.logger.info(`Sending command to set heat set point to: ${newSetPoint}`);
 		if (Math.abs(newSetPoint - this.device.heatSetPoint) >= 1) {
 			this.device
-				.updateHeatSetPoint(newSetPoint as unknown as string).handleWith(callback);
+				.updateHeatSetPoint(newSetPoint).handleWith(callback);
 		} else {
 			this.logger.info(`Command does not change actual set point`);
 			callback();
@@ -134,7 +145,7 @@ export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostat
 		// this.logger.info("THERM: " + this.device.name + " Sending command to set cool set point to: " + newSetPoint);
 		if (mode !== this.device.mode) {
 			this.device
-				.updateMode(mode as unknown as string).handleWith(callback);
+				.updateMode(Number(mode)).handleWith(callback);
 		} else {
 			this.logger.info(`Command does not change actual mode`);
 			callback();
