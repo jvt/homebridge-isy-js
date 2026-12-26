@@ -38,7 +38,7 @@ The ISY 99i is not supported. Z-Wave and Zigbee devices are not supported either
 
 ## Installation
 
-You need Homebridge 1.8 or newer (Homebridge 2 works too) on Node 22 or 24.
+You need Homebridge 1.8 or newer (Homebridge 2 works too) on Node 22, 24 or 26.
 
 1. In the Homebridge UI, open **Plugins**, search for `homebridge-isy-plus` and install it. Or use the command line:
 
