@@ -82,8 +82,8 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 		this.fanService = fanService;
 		if (this.device.light) {
 			const lightService = this.platformAccessory.getOrAddService(Service.Lightbulb);
-			lightService.getCharacteristic(Characteristic.On).onSet(this.device.light.updateIsOn.bind(this.device.light)).onGet((() => this.device.light.isOn).bind(this));
-			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.device.light.updateBrightnessLevel.bind(this.device.light)).onGet((() => this.device.light.brightnessLevel).bind(this));
+			lightService.getCharacteristic(Characteristic.On).onSet(this.bind(this.device.light.updateIsOn, this.device.light)).onGet((() => this.device.light.isOn).bind(this));
+			lightService.getCharacteristic(Characteristic.Brightness).onSet(this.bind(this.device.light.updateBrightnessLevel, this.device.light)).onGet((() => this.device.light.brightnessLevel).bind(this));
 			this.lightService = lightService;
 		}
 

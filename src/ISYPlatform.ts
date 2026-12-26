@@ -272,6 +272,9 @@ public configureAccessory(accessory: PlatformAccessory) {
 					}
 
 					this.rename(device);
+					if (!device.address.endsWith('1')) {
+						continue;
+					}
 					if (garageInfo !== null) {
 						let relayAddress = device.address.substr(0, device.address.length - 1);
 						relayAddress += `2`;
@@ -282,9 +285,7 @@ public configureAccessory(accessory: PlatformAccessory) {
 					}
 
 					if (homeKitDevice !== null) {
-						if (device.address.endsWith('1')) { //Parents only
-							results.push(homeKitDevice);
-						}
+						results.push(homeKitDevice);
 						// if (homeKitDevice instanceof ISYKeypadDimmerAccessory) {
 							// results.push(new ISYDimmableAccessory(device as InsteonDimmableDevice, this));
 					// 	} Double device load not needed

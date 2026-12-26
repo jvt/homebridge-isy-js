@@ -20,9 +20,13 @@ class ISYAccessory {
         this.device.on('PropertyChanged', this.handlePropertyChange.bind(this));
         this.device.on('ControlTriggered', this.handleControlTrigger.bind(this));
     }
-    // tslint:disable-next-line: ban-types
-    bind(func) {
-        return func.bind(this.device);
+    bind(func, target = this.device) {
+        return async (...args) => {
+            var _a;
+            const result = await func.apply(target, args);
+            (_a = this.device.scenes) === null || _a === void 0 ? void 0 : _a.forEach((scene) => scene.recalculateState());
+            return result;
+        };
     }
     map(propertyName, propertyValue) {
         const outputVal = this.convert(propertyValue, propertyName);

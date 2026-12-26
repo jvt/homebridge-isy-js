@@ -18,7 +18,7 @@ export declare class ISYAccessory<T extends ISYNode, TCategory extends HB.Catego
     platformAccessory: HB.PlatformAccessory;
     category: TCategory;
     primaryService: HB.Service;
-    bind<TFunction extends Function>(func: TFunction): TFunction;
+    bind(func: (...args: any[]) => Promise<any>, target?: ISYNode): (...args: any[]) => Promise<any>;
     constructor(device: T, platform: ISYPlatform);
     map(propertyName: keyof T, propertyValue: any): {
         characteristicValue: CharacteristicValue;
