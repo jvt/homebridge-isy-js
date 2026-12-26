@@ -28,6 +28,7 @@ type AnyAccessory = ISYAccessory<ISYNode, Categories>;
 const DEFAULT_COMMAND_TIMEOUT = 10000;
 const MAX_COMMAND_TIMEOUT = 60000;
 const RELAY_NODE_DEF = 'RelayLampSwitch';
+const MAX_ACCESSORIES = 149;
 
 export class ISYPlatform implements DynamicPlatformPlugin {
 
@@ -230,10 +231,6 @@ public configureAccessory(accessory: PlatformAccessory) {
 			});
 		}
 		for (const device of deviceList.values()) {
-			if (results.length >= 100 && !this.shouldIgnore(device) && !device.hidden) {
-				this.log.warn('Skipping any further devices as 100 limit has been reached');
-				break;
-			}
 			this.skipOnError(device.name, () => {
 				if (this.shouldIgnore(device) || device.hidden) {
 					return;
@@ -264,6 +261,10 @@ public configureAccessory(accessory: PlatformAccessory) {
 				results.push(new ISYElkAlarmPanelAccessory(panelDevice, this));
 			}
 		});
+		const leftOut = results.splice(MAX_ACCESSORIES);
+		if (leftOut.length > 0) {
+			this.log.warn(`HomeKit allows ${MAX_ACCESSORIES} accessories on one bridge. Hide some devices or scenes to add these ${leftOut.length}: ${leftOut.map((accessory) => accessory.displayName).join(', ')}`);
+		}
 		this.log.info(`Filtered device list has: ${results.length} devices`);
 		for (const homeKitDevice of results) {
 			this.skipOnError(homeKitDevice.displayName, () => {
