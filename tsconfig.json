@@ -1,39 +1,17 @@
 {
-    "compileOnSave": true,
-
-    "compilerOptions": {
-        "target": "ES2018",
-        "lib":["ESNext"],
-
-        "emitDecoratorMetadata": true,
-        "outDir": "./dist/",
-        "module": "CommonJS",
-        "esModuleInterop": true,
-        "rootDir": "./src/",
-        "skipLibCheck": true,
-        "baseUrl": ".",
-
-        "paths": {
-           "hap-nodejs/*": [
-               "node_modules/hap-nodejs/*"
-            ],
-           "hap-nodejs": [
-                 "node_modules/hap-nodejs"
-             ],
-            //"homebridge": ["/usr/local/lib/node_modules/homebridge"],
-            // "homebridge/lib/platformAccessory": ["/usr/local/lib/node_modules/homebridge/lib/platformAccessory"],
-            "config": [
-                "../typings/config.d.ts"
-            ]
-        },
-       "strict": false,
-        "experimentalDecorators": true,
-        "moduleResolution": "node",
-        "declaration": true,
-        "declarationDir": "./dist/",
-
-        "declarationMap": true,
-        "sourceMap": true,
-        "allowSyntheticDefaultImports": true
-    }
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "node20",
+    "types": ["node"],
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "useDefineForClassFields": false
+  },
+  "include": ["src", "typings"]
 }

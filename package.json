@@ -41,7 +41,7 @@
     "Siri"
   ],
   "devDependencies": {
-    "@types/node": "",
+    "@types/node": "^22.20.8",
     "fake-isy-994i": "",
     "hap-nodejs": "^0.7.3",
     "homebridge": "^1.1.0",
@@ -49,7 +49,7 @@
     "npm": "^6.14.4",
     "p-try": "^2.2.0",
     "path-exists": "^4.0.0",
-    "typescript": "4.0.8"
+    "typescript": "~5.9.3"
   },
   "dependencies": {
     "@log4js-node/log4js-api": "^1.0.2",
