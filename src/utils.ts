@@ -13,20 +13,23 @@ declare global {
 	}
 }
 
-export function isMatch(device: ISYNode, filter: DeviceFilterRule): boolean {
+export function isMatch(device: ISYNode, filter?: DeviceFilterRule): boolean {
+	if (!filter) {
+		return true;
+	}
 	if (filter.lastAddressDigit) {
 		if (!device.address.endsWith(filter.lastAddressDigit)) {
 			return false;
 		}
 	}
 	if (filter.name) {
-		return device.name.includes(filter.name.trim());
+		return device.name?.includes(filter.name.trim()) ?? false;
 	}
 	if (filter.folder) {
-		return device.folder.trim().toUpperCase() === filter.folder.trim().toUpperCase();
+		return device.folder?.trim().toUpperCase() === filter.folder.trim().toUpperCase();
 	}
 	if (filter.nodeDef) {
-		return device.nodeDefId.includes(filter.nodeDef);
+		return device.nodeDefId?.includes(filter.nodeDef) ?? false;
 	} /*to support _ADV variants*/
 	if (filter.family) {
 		// console.log(typeof filter.family, filter.family, typeof Family[filter.family]);
@@ -38,7 +41,7 @@ export function isMatch(device: ISYNode, filter: DeviceFilterRule): boolean {
 	}
 	if (filter.typeCode) {
 		if (device instanceof ISYDevice) {
-			return device.type.includes(filter.typeCode);
+			return device.type?.includes(filter.typeCode) ?? false;
 		}
 	}
 	if (filter.address) {
@@ -48,9 +51,7 @@ export function isMatch(device: ISYNode, filter: DeviceFilterRule): boolean {
 }
 
 export function cleanConfig(config: PlatformConfig) {
-	if (!config.devices) {
-		config.devices = [] as DeviceConfig[];
-	}
+	config.devices = (config.devices ?? []).filter(Boolean);
 	if (!config.includeAllScenes && config.includeAllScenes !== undefined) {
 		if (config.includedScenes) {
 			for (const i of config.includedScenes as string[]) {
@@ -82,7 +83,7 @@ export function cleanConfig(config: PlatformConfig) {
 		);
 	}
 	if (config.ignoreDevices) {
-		for (const i of config.ignoreDevices as IgnoreDeviceRule[]) {
+		for (const i of (config.ignoreDevices as IgnoreDeviceRule[]).filter(Boolean)) {
 
 			const l = {
 				filter:
@@ -90,7 +91,7 @@ export function cleanConfig(config: PlatformConfig) {
 
 					} as DeviceFilterRule,
 				exclude: true,
-			} as DeviceConfig;
+			} as DeviceConfig & { filter: DeviceFilterRule };
 			if (i.nameContains && i.nameContains !== '') {
 				l.filter.name = i.nameContains;
 				l.filter.filterType = 'name';
@@ -121,7 +122,7 @@ export function cleanConfig(config: PlatformConfig) {
 		config.ignoreDevices = undefined;
 	}
 	if (config.renameDevices) {
-		for (const i of config.renameDevices as RenameDeviceRule[]) {
+		for (const i of (config.renameDevices as RenameDeviceRule[]).filter(Boolean)) {
 			const r = {
 				filter:
 				{
@@ -131,7 +132,7 @@ export function cleanConfig(config: PlatformConfig) {
 				exclude: false,
 				newName: i.newName,
 
-			} as DeviceConfig;
+			} as DeviceConfig & { filter: DeviceFilterRule };
 			if (i.name && i.name !== '') {
 				r.filter.name = i.name;
 				r.filter.filterType = 'name';
@@ -150,6 +151,10 @@ export function cleanConfig(config: PlatformConfig) {
 	}
 
 	return config;
+}
+
+export function describeError(error: unknown): string {
+	return error instanceof Error ? error.stack ?? error.message : String(error);
 }
 
 export function settled(promise: Promise<any>, timeout: number): Promise<void> {

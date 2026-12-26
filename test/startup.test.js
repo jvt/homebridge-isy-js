@@ -1,5 +1,6 @@
 const assert = require('assert');
 const { HomebridgeAPI, PlatformAccessory, Service, Characteristic, flush, pushedValue, startPlatform } = require('./support/platform');
+const { ISYDimmableAccessory } = require('../dist/ISYDimmableAccessory');
 
 const LOCK_EXCLUDED = { filter: { filterType: 'address', address: '29 3D E2' }, exclude: true };
 const SCENES_EXCLUDED = { filter: { filterType: 'family', family: 'Scene' }, exclude: true };
@@ -88,7 +89,108 @@ describe('Startup', () => {
   });
 });
 
+describe('Startup with an unusual config', () => {
+  const NOTHING_SET = { deviceDefaults: undefined, deviceNaming: undefined, devices: undefined, garageDoors: undefined, elkEnabled: undefined };
+  const sample = require('../sampleconfig.json').platforms[0];
+
+  Object.entries({
+    'only the connection settings': {},
+    'every optional setting set to null': { deviceDefaults: null, deviceNaming: null, devices: null, garageDoors: null, ignoreDevices: null, renameDevices: null },
+    'every list empty': { devices: [], garageDoors: [], ignoreDevices: [], renameDevices: [] },
+    'an empty rule in every list': { devices: [{}], garageDoors: [{}], ignoreDevices: [{}], renameDevices: [{}] },
+    'a null rule in every list': { devices: [null], garageDoors: [null], ignoreDevices: [null], renameDevices: [null] },
+    'the rule the Homebridge UI saves by default': { deviceDefaults: { exclude: false }, devices: [{ exclude: false }] },
+    'a rule with a null filter': { devices: [{ filter: null, exclude: false }] },
+    'a rule with an empty filter': { devices: [{ filter: {}, exclude: false }] },
+    'a rule with a filter type but no value': { devices: [{ filter: { filterType: 'name' }, exclude: false }] },
+    'a rule for every filter type': {
+      devices: ['name', 'address', 'folder', 'nodeDef', 'family', 'typeCode', 'lastAddressDigit'].map((type) => ({ filter: { filterType: type, [type]: 'nothing' }, exclude: true })),
+    },
+    'empty naming rules': { deviceNaming: {} },
+    'null naming rules': { deviceNaming: { format: null, remove: null, replace: null } },
+    'null entries in the naming rules': { deviceNaming: { remove: [null], replace: [null, {}] } },
+    'a garage door that does not exist': { garageDoors: [{ address: '1 2 3 1', name: 'Missing' }] },
+  }).forEach(([description, config]) => {
+    it(`loads every device with ${description}`, async () => {
+      const everything = await startPlatform({ config: { ...NOTHING_SET, devices: [] } });
+      const { accessories, log } = await startPlatform({ config: { ...NOTHING_SET, ...config } });
+
+      assert(accessories.length > 0);
+      assert.deepStrictEqual(addresses(accessories), addresses(everything.accessories));
+      assert.deepStrictEqual(log.entries.filter(([level]) => level === 'error'), []);
+    });
+  });
+
+  it('starts with the sample config, apart from the Elk', async () => {
+    const { accessories, log } = await startPlatform({ config: { ...NOTHING_SET, ...sample, elkEnabled: false } });
+
+    assert(accessories.length > 0);
+    assert.deepStrictEqual(log.entries.filter(([level]) => level === 'error'), []);
+  });
+});
+
+describe('Startup when something fails', () => {
+  const BROKEN = '17 28 71 1';
+
+  Object.entries({
+    'a new device': false,
+    'a device restored from the Homebridge cache': true,
+  }).forEach(([description, restored]) => {
+    it(`skips ${description} that cannot be set up and loads the rest`, async () => {
+      const host = 'fake-isy-failing';
+      const first = await startPlatform({ host });
+      const cached = restored ? first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory))) : [];
+      const { setupServices } = ISYDimmableAccessory.prototype;
+      ISYDimmableAccessory.prototype.setupServices = function () {
+        if (this.address === BROKEN) {
+          throw new Error('Broken device');
+        }
+        return setupServices.call(this);
+      };
+
+      try {
+        const { accessories, log } = await startPlatform({ host, cached });
+
+        assert.deepStrictEqual(addresses(accessories), addresses(first.accessories).filter((address) => address !== BROKEN));
+        assert(log.entries.some(([level, message]) => level === 'error' && message.includes('Kitchen Island Light') && message.includes('Broken device')));
+      } finally {
+        ISYDimmableAccessory.prototype.setupServices = setupServices;
+      }
+    });
+  });
+
+  it('starts without devices, and keeps the cached accessories, when the ISY cannot be reached', async () => {
+    const host = 'fake-isy-unreachable';
+    const first = await startPlatform({ host });
+    const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
+
+    const { accessories, platform, log } = await startPlatform({ host, cached, unreachable: true });
+
+    assert.deepStrictEqual(accessories, []);
+    assert.strictEqual(platform.accessories.length, cached.length);
+    assert(log.entries.some(([level]) => level === 'error'));
+  });
+
+  it('loads the other devices when a node on the ISY is missing its details', async () => {
+    const everything = await startPlatform();
+    const { accessories } = await startPlatform({ extraNodes: ['<node flag="128"><address>AA BB CC 1</address></node>'] });
+
+    assert.deepStrictEqual(addresses(accessories).filter((address) => address !== 'AA BB CC 1'), addresses(everything.accessories));
+  });
+});
+
 describe('Device filters', () => {
+  [undefined, null].forEach((filter) => {
+    it(`applies a rule to every device when its filter is ${filter}`, async () => {
+      const everything = await startPlatform({ config: { devices: [] } });
+      const included = await startPlatform({ config: { deviceDefaults: { exclude: false }, devices: [{ filter, exclude: false }] } });
+      const excluded = await startPlatform({ config: { devices: [{ filter, exclude: true }] } });
+
+      assert.deepStrictEqual(addresses(included.accessories), addresses(everything.accessories));
+      assert.deepStrictEqual(addresses(excluded.accessories), []);
+    });
+  });
+
   it('creates accessories for all enabled devices when nothing else is excluded', async () => {
     const { accessories } = await startPlatform({ config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
 
