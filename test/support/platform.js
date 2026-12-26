@@ -7,11 +7,6 @@ const storage = fs.mkdtempSync(path.join(os.tmpdir(), 'homebridge-isy-test-'));
 User.setStoragePath(storage);
 process.on('exit', () => fs.rmSync(storage, { recursive: true, force: true }));
 
-const nodeMajor = Number(process.versions.node.split('.')[0]);
-if (nodeMajor > 22) {
-  throw new Error(`Run the tests on Node 22 (see .nvmrc). isy-nodejs calls util.isNullOrUndefined, which Node ${nodeMajor} no longer has.`);
-}
-
 const { HomebridgeAPI } = require('homebridge/lib/api');
 const { FakeIsy } = require('./fake-isy');
 const plugin = require('../../dist/plugin');
@@ -36,8 +31,8 @@ function loadConfig(name) {
   return JSON.parse(fs.readFileSync(file, 'utf8')).platforms[0];
 }
 
-async function startPlatform({ configName = 'testconfig', config = {}, extraNodes, host, cached = [] } = {}) {
-  const isy = await FakeIsy.create({ extraNodes, host });
+async function startPlatform({ configName = 'testconfig', config = {}, extraNodes, host, disabledInStatus, cached = [] } = {}) {
+  const isy = await FakeIsy.create({ extraNodes, host, disabledInStatus });
   running.add(isy);
 
   const api = new HomebridgeAPI();
