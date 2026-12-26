@@ -1,16 +1,13 @@
-import type { Categories } from 'homebridge';
-import { InsteonDimmableDevice, InsteonKeypadDimmerDevice } from 'isy-nodejs';
+import type { InsteonKeypadDimmerDevice } from 'isy-nodejs';
 import { ISYDimmableAccessory } from './ISYDimmableAccessory';
-import { ISYRelayAccessory } from './ISYRelayAccessory';
 import './utils';
 
 
 import { Characteristic, generate, HAP, Service } from './plugin';
-import { ISYPlatform } from './ISYPlatform';
+import type { ISYPlatform } from './ISYPlatform';
 
 export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> extends ISYDimmableAccessory<T> {
 	constructor(device: T, platform: ISYPlatform) {
-		``
 		super(device, platform);
 		this.UUID = generate(`${device.isy.address}:${device.address}0`);
 		this.category = HAP.Categories.LIGHTBULB;
@@ -36,8 +33,7 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 	// Returns the set of services supported by this object.
 	public setupServices() {
 
-		const s = super.setupServices();
-		const self = this;
+		super.setupServices();
 		// this.platformAccessory.removeService(this.primaryService);
 		let index = 1;
 		for (const child of this.device.children) {
@@ -49,15 +45,15 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 
 				switch (controlName) {
 					case 'DON':
-						self.logger('DON recieved. Mapping to SINGLE_PRESS.');
+						this.logger('DON recieved. Mapping to SINGLE_PRESS.');
 						service.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setValue(Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS);
 						break;
 					case 'DFON':
-						self.logger('DFON recieved. Mapping to DOUBLE_PRESS.');
+						this.logger('DFON recieved. Mapping to DOUBLE_PRESS.');
 						service.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setValue(Characteristic.ProgrammableSwitchEvent.DOUBLE_PRESS);
 						break;
 					case 'BRT':
-						self.logger('BRT recieved. Mapping to LONG_PRESS.');
+						this.logger('BRT recieved. Mapping to LONG_PRESS.');
 						service.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setValue(Characteristic.ProgrammableSwitchEvent.LONG_PRESS);
 						break;
 

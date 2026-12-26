@@ -7,6 +7,7 @@
   "main": "dist/plugin.js",
   "scripts": {
     "pretest": "npm run build",
+    "lint": "eslint . --max-warnings 0",
     "test": "mocha",
     "test:homebridge-1": "HOMEBRIDGE=homebridge-1 mocha",
     "start": "DEBUG=* homebridge -D -P ./",
@@ -42,15 +43,19 @@
     "Siri"
   ],
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
     "fake-isy-994i": "",
+    "globals": "^17.15.1",
     "homebridge": "^2.6.0",
     "homebridge-1": "npm:homebridge@^1.11.4",
     "mocha": "12.0.3",
     "npm": "^6.14.4",
     "p-try": "^2.2.0",
     "path-exists": "^4.0.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
     "isy-nodejs": "0.5.0-beta.57",

@@ -249,7 +249,7 @@ Configuration sample (please refer to the homebridge-config-ui-x readme to add a
 
 ## Testing
 
-Use Node 22 or 24 (`nvm install` picks up 22 from `.nvmrc`), then run `npm ci` and `npm test`. That tests against Homebridge 2. Run `npm run test:homebridge-1` to test the same build against Homebridge 1.
+Use Node 22 or 24 (`nvm install` picks up 22 from `.nvmrc`), then run `npm ci` and `npm test`. That tests against Homebridge 2. Run `npm run test:homebridge-1` to test the same build against Homebridge 1, and `npm run lint` to check the code with ESLint.
 
 The tests run the built plugin with the real Homebridge and isy-nodejs packages against a simulated ISY on 5.x firmware. HTTP and websocket connections to the ISY are stubbed, so networking is not covered. Skipped tests give the reason in their title.
 

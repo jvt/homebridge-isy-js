@@ -2,9 +2,10 @@ import './ISYPlatform';
 
 import type { Categories } from 'homebridge';
 import type * as HB from 'homebridge';
-import { InsteonFanDevice, States } from 'isy-nodejs';
+import type { InsteonFanDevice } from 'isy-nodejs';
+import { States } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
-import { ISYPlatform } from './ISYPlatform';
+import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
 import { isType } from './utils';
 

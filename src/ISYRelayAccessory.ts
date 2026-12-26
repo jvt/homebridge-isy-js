@@ -1,6 +1,7 @@
 
 import type { Categories } from 'homebridge';
-import { InsteonDimmableDevice, InsteonRelayDevice } from 'isy-nodejs';
+import type { InsteonRelayDevice } from 'isy-nodejs';
+import { InsteonDimmableDevice } from 'isy-nodejs';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, HAP, Service } from './plugin';
 import './utils';

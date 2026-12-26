@@ -1,6 +1,6 @@
 import './utils';
 
-import { InsteonOnOffOutletDevice, InsteonOutletDevice } from 'isy-nodejs';
+import type { InsteonOnOffOutletDevice, InsteonOutletDevice } from 'isy-nodejs';
 
 import type { Categories, Service as HAPService } from 'homebridge';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';

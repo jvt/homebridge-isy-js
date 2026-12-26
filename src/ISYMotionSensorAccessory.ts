@@ -1,6 +1,6 @@
 import type * as HB from 'homebridge';
 import type { Categories } from 'homebridge';
-import { Controls, InsteonMotionSensorDevice } from 'isy-nodejs';
+import type { InsteonMotionSensorDevice } from 'isy-nodejs';
 
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
 import { Characteristic, Service } from './plugin';

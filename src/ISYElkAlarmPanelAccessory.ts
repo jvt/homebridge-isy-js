@@ -1,7 +1,7 @@
 import './utils';
 
 import type { Categories } from 'homebridge';
-import { ELKAlarmPanelDevice } from 'isy-nodejs';
+import type { ELKAlarmPanelDevice } from 'isy-nodejs';
 
 import { AlarmMode } from 'isy-nodejs/lib/Devices/Elk/ElkAlarmPanelDevice';
 import { ISYAccessory } from './ISYAccessory';

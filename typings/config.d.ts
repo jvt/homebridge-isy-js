@@ -1,5 +1,4 @@
-import { NodeType, Family } from 'isy-nodejs';
-import { TunnelConnectionTimeout } from 'hap-nodejs/dist/lib/gen/HomeKit-Bridge';
+import type { Family } from 'isy-nodejs';
 
 export interface IgnoreDeviceRule {
 	nameContains?: string;
