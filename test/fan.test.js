@@ -1,4 +1,5 @@
 const assert = require('assert');
+const { advance, freeze } = require('./support/clock');
 const { Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 
 const { Fan, Lightbulb } = Service;
@@ -78,6 +79,21 @@ describe('Fan', () => {
       await homekitSet(accessory(FAN_ON.accessory), Fan, RotationSpeed, 16);
 
       assert.strictEqual(isy.state(FAN_ON.motor), MOTOR.low);
+    });
+
+    it('holds a speed change until the motor has answered the command before it', async () => {
+      freeze();
+      const { isy, accessory } = await startPlatform();
+      isy.request = () => new Promise(() => {});
+      homekitSet(accessory(FAN_OFF.accessory), Fan, On, true).catch(() => {});
+      await flush();
+      delete isy.request;
+      homekitSet(accessory(FAN_OFF.accessory), Fan, RotationSpeed, 33.3).catch(() => {});
+
+      await advance(9900);
+      assert.deepStrictEqual(isy.commands, []);
+      await advance(100);
+      assert.strictEqual(isy.state(FAN_OFF.motor), MOTOR.low);
     });
 
     it('switches the light without touching the motor', async () => {

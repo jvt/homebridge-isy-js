@@ -56,6 +56,15 @@ describe('Motion sensor', () => {
     assert.deepStrictEqual(warnings, []);
   });
 
+  it('leaves the accessory information alone when the sensor status changes', async () => {
+    const { isy, accessory } = await startPlatform();
+
+    isy.setState(MOTION, 255);
+    await flush();
+
+    assert.strictEqual(accessory(MOTION).platformAccessory.getService(Service.AccessoryInformation).testCharacteristic(Characteristic.Active), false);
+  });
+
   it('reports motion and then no motion', async () => {
     freeze();
     const { isy, accessory } = await startPlatform();
