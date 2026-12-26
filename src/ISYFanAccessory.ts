@@ -89,7 +89,7 @@ export class ISYFanAccessory extends ISYDeviceAccessory<InsteonFanDevice, Catego
 
 		const rotationSpeed = fanService.getCharacteristic(Characteristic.RotationSpeed);
 		rotationSpeed.onSet((value) => this.device.motor.updateFanSpeed(Number(this.convertFrom(rotationSpeed, value)))).onGet((() => this.convertTo('motor.ST', this.device.motor.fanSpeed)).bind(this)).setProps({minStep: 33.3});
-		fanService.getCharacteristic(Characteristic.On).onSet((value) => this.device.motor.updateIsOn(value as boolean)).onGet((() => this.device.motor.isOn).bind(this));
+		fanService.getCharacteristic(Characteristic.On).onSet((value) => this.device.motor.updateIsOn(Boolean(value))).onGet((() => this.device.motor.isOn).bind(this));
 
 		fanService.isPrimaryService = true;
 		this.primaryService = fanService;

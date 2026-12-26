@@ -38,10 +38,10 @@ export class ISYOnOffOutletAccessory extends ISYDeviceAccessory<InsteonOnOffOutl
 	public setupServices() {
 		super.setupServices();
 
-		this.outlet1Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet1.updateIsOn(value as boolean));
+		this.outlet1Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet1.updateIsOn(Boolean(value)));
 		this.outlet1Service.getCharacteristic(Characteristic.On).onGet(() => this.device.outlet1.isOn);
 		this.outlet1Service.getCharacteristic(Characteristic.OutletInUse).onGet(() => true);
-		this.outlet2Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet2.updateIsOn(value as boolean));
+		this.outlet2Service.getCharacteristic(Characteristic.On).onSet((value) => this.device.outlet2.updateIsOn(Boolean(value)));
 		this.outlet2Service.getCharacteristic(Characteristic.On).onGet(() => this.device.outlet2.isOn);
 		this.outlet2Service.getCharacteristic(Characteristic.OutletInUse).onGet(() => true);
 	}
