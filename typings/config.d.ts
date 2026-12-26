@@ -31,7 +31,7 @@ export interface RenameDeviceRule {
 
 export interface DeviceConfig extends DeviceConfigDetail
 {
-	filter: DeviceFilterRule
+	filter?: DeviceFilterRule
 
 }
 

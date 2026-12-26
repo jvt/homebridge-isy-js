@@ -20,7 +20,7 @@ import { ISYSmokeSensorAccessory } from './ISYSmokeSensorAccessory';
 import { ISYThermostatAccessory } from './ISYThermostatAccessory';
 import { PlatformName, PluginName } from './plugin';
 import './utils';
-import { cleanConfig, clone, isMatch } from './utils';
+import { cleanConfig, clone, describeError, isMatch } from './utils';
 
 export class ISYPlatform implements DynamicPlatformPlugin {
 
@@ -57,7 +57,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		const isylog = clone(log, 'isy-nodejs');
 
 		this.isy = new ISY(config, isylog, homebridge.user.storagePath());
-		const p = this.createAccessories();
+		const p = this.createAccessories().catch((error) => this.log.error('Could not load the ISY devices:', describeError(error)));
 
 		homebridge.on('didFinishLaunching' as APIEvent.DID_FINISH_LAUNCHING, async () => {
 			this.log('Homebridge Launched');
@@ -132,13 +132,13 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 		} else {
 			if (this.config.deviceNaming) {
 				if (this.config.deviceNaming.remove) {
-					for (const removeText of this.config.deviceNaming.remove) {
+					for (const removeText of this.config.deviceNaming.remove.filter(Boolean)) {
 						device.displayName = device.displayName.replace(removeText, '');
 					}
 				}
 				if (this.config.deviceNaming.replace) {
-					for (const replaceRule of this.config.deviceNaming.replace) {
-						device.displayName = device.displayName.replace(replaceRule.replace, replaceRule.with);
+					for (const replaceRule of this.config.deviceNaming.replace.filter((rule) => rule?.replace)) {
+						device.displayName = device.displayName.replace(replaceRule.replace, replaceRule.with ?? '');
 
 					}
 				}
@@ -147,16 +147,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	}
 
 	public getGarageEntry(address: string) {
-		const garageDoorList = this.config.garageDoors;
-		if (garageDoorList !== undefined) {
-			for (let index = 0; index < garageDoorList.length; index++) {
-				const garageEntry = garageDoorList[index];
-				if (garageEntry.address === address) {
-					return garageEntry;
-				}
-			}
-		}
-		return null;
+		return this.config.garageDoors?.find((garageEntry: any) => garageEntry?.address === address) ?? null;
 	}
 	public renameDeviceIfNeeded(device: ISYNode) {
 		const deviceAddress = device.address;
@@ -217,111 +208,82 @@ public configureAccessory(accessory: PlatformAccessory) {
 
 	// Calls the isy-nodejs library, retrieves the list of devices, and maps them to appropriate ISYXXXXAccessory devices.
 	public async createAccessories() {
-		await this.isy.initialize(() => true).then(() => {
-			const results: Array<ISYAccessory<any, any>> = [];
-			this.log(`Accessories to configure: ${this.accessoriesToConfigure.size}`);
-			const deviceList = this.isy.deviceList;
-			this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
-			for (const device of deviceList.values()) {
-				const configs = [];
-				for (const config of this.config.devices ?? []) {
-					if (isMatch(device, config.filter)) {
-						configs.push(config);
-				/* 		this.log.debug('Config', JSON.stringify(config, null, '\t'),
-							'added for device', `${device.name}(${device.displayName})`); */
-					}
-				}
-				this.deviceConfigMap.set(device.address, configs);
+		await this.isy.initialize(() => true);
+		const results: Array<ISYAccessory<any, any>> = [];
+		this.log(`Accessories to configure: ${this.accessoriesToConfigure.size}`);
+		const deviceList = this.isy.deviceList;
+		this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
+		for (const device of [...deviceList.values(), ...this.isy.sceneList.values()]) {
+			this.skipOnError(device.name, () => {
+				this.deviceConfigMap.set(device.address, (this.config.devices ?? []).filter((config) => isMatch(device, config.filter)));
+			});
+		}
+		for (const device of deviceList.values()) {
+			if (results.length >= 100 && !this.shouldIgnore(device) && !device.hidden) {
+				this.log.warn('Skipping any further devices as 100 limit has been reached');
+				break;
 			}
-			for (const device of this.isy.sceneList.values()) {
-				const configs = [];
-				for (const config of this.config.devices ?? []) {
-					if (isMatch(device, config.filter)) {
-						configs.push(config);
-					/* 	this.log.debug('Config', JSON.stringify(config, null, '\t'),
-							'added for scene', device.name + '(' + device.displayName + ')'); */
-					}
+			this.skipOnError(device.name, () => {
+				if (this.shouldIgnore(device) || device.hidden) {
+					return;
 				}
-				this.deviceConfigMap.set(device.address, configs);
-			}
-			for (const device of deviceList.values()) {
-				let homeKitDevice: ISYAccessory<any, any> | null;
-
-				const garageInfo = this.getGarageEntry(device.address);
-				if (!this.shouldIgnore(device) && !device.hidden) {
-
-					if (results.length >= 100) {
-						this.log.warn('Skipping any further devices as 100 limit has been reached');
-						break;
-					}
-
-					this.rename(device);
-					if (!device.address.endsWith('1')) {
-						continue;
-					}
-					if (garageInfo !== null) {
-						let relayAddress = device.address.substr(0, device.address.length - 1);
-						relayAddress += `2`;
-						const relayDevice = this.isy.getDevice(relayAddress);
-						homeKitDevice = new ISYGarageDoorAccessory(device as InsteonRelayDevice, relayDevice as InsteonRelayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
-					} else {
-						homeKitDevice = this.createAccessory(device);
-					}
-
-					if (homeKitDevice !== null) {
-						results.push(homeKitDevice);
-						// if (homeKitDevice instanceof ISYKeypadDimmerAccessory) {
-							// results.push(new ISYDimmableAccessory(device as InsteonDimmableDevice, this));
-					// 	} Double device load not needed
-
-						// Make sure the device is address to the global map
-						// deviceMap[device.address] = homeKitDevice;
-
-						// results.set(id,homeKitDevice);
-
-					} else {
-						this.log.warn(`Device ${device.displayName} is not supported yet.`);
-					}
+				this.rename(device);
+				if (!device.address.endsWith('1')) {
+					return;
 				}
-			}
-			for (const scene of this.isy.sceneList.values()) {
+				const homeKitDevice = this.createGarageDoor(device) ?? this.createAccessory(device);
+				if (homeKitDevice) {
+					results.push(homeKitDevice);
+				} else {
+					this.log.warn(`Device ${device.displayName} is not supported yet.`);
+				}
+			});
+		}
+		for (const scene of this.isy.sceneList.values()) {
+			this.skipOnError(scene.name, () => {
 				if (!this.shouldIgnore(scene)) {
 					results.push(new ISYSceneAccessory(scene, this));
 				}
-			}
-
+			});
+		}
+		this.skipOnError('Elk alarm panel', () => {
 			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel()) {
-				// if (results.size >= 100) {
-				// this.logger('Skipping adding Elk Alarm panel as device count already at maximum');
-				// }
-
 				const panelDevice = this.isy.getElkAlarmPanel();
 				panelDevice.name = this.renameDeviceIfNeeded(panelDevice);
-				const panelDeviceHK = new ISYElkAlarmPanelAccessory(panelDevice, this);
-				// deviceMap[panelDevice.address] = panelDeviceHK;
-				results.push(panelDeviceHK);
-
+				results.push(new ISYElkAlarmPanelAccessory(panelDevice, this));
 			}
-			this.log.info(`Filtered device list has: ${results.length} devices`);
-			for (const homeKitDevice of results) {
-
+		});
+		this.log.info(`Filtered device list has: ${results.length} devices`);
+		for (const homeKitDevice of results) {
+			this.skipOnError(homeKitDevice.displayName, () => {
+				const cached = this.accessoriesToConfigure.get(homeKitDevice.UUID);
+				homeKitDevice.configure(cached);
 				this.accessoriesWrappers.set(homeKitDevice.UUID, homeKitDevice);
-				const s = this.accessoriesToConfigure.get(homeKitDevice.UUID);
-				if (s !== null && s !== undefined) {
-					// this.log("Configuring linked accessory");
-					homeKitDevice.configure(s);
+				if (cached) {
 					this.accessoriesToConfigure.delete(homeKitDevice.UUID);
 				} else {
-					homeKitDevice.configure();
 					this.accessories.push(homeKitDevice.platformAccessory);
-					// this.homebridge.registerPlatformAccessories(pluginName, platformName, [homeKitDevice.platformAccessory]);
-
 					this.accessoriesToRegister.push(homeKitDevice.platformAccessory);
 				}
+			});
+		}
+	}
 
-			}
+	private skipOnError(name: string, setUp: () => void) {
+		try {
+			setUp();
+		} catch (error) {
+			this.log.error(`Skipping ${name} because it could not be set up:`, describeError(error));
+		}
+	}
 
-		});
+	private createGarageDoor(device: ISYDevice<any>): ISYGarageDoorAccessory | null {
+		const garageInfo = this.getGarageEntry(device.address);
+		if (!garageInfo) {
+			return null;
+		}
+		const relayDevice = this.isy.getDevice(`${device.address.slice(0, -1)}2`);
+		return new ISYGarageDoorAccessory(device as InsteonRelayDevice, relayDevice as InsteonRelayDevice, garageInfo.name, garageInfo.timeToOpen, garageInfo.alternate, this);
 	}
 
 	public createAccessory(device: ISYDevice<any>): ISYAccessory<any, any> | null {

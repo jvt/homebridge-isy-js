@@ -33,9 +33,12 @@ function loadConfig(name) {
   return JSON.parse(fs.readFileSync(file, 'utf8')).platforms[0];
 }
 
-async function startPlatform({ configName = 'testconfig', config = {}, extraNodes, host, disabledInStatus, cached = [] } = {}) {
+async function startPlatform({ configName = 'testconfig', config = {}, extraNodes, host, disabledInStatus, unreachable = false, cached = [] } = {}) {
   const isy = await FakeIsy.create({ extraNodes, host, disabledInStatus });
   running.add(isy);
+  if (unreachable) {
+    isy.request = async () => { throw new Error('connect EHOSTUNREACH'); };
+  }
 
   const api = new HomebridgeAPI();
   let Platform;
