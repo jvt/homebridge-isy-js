@@ -7,6 +7,7 @@ import type { Categories } from 'homebridge';
 import { ISYAccessory } from './ISYAccessory';
 import type { ISYPlatform } from './ISYPlatform';
 import { Characteristic, HAP, Service } from './plugin';
+import { isKnown } from './utils';
 
 export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBULB> {
 	public dimmable: boolean;
@@ -26,15 +27,21 @@ export class ISYSceneAccessory extends ISYAccessory<ISYScene, Categories.LIGHTBU
 	}
 
 	get isOn(): boolean {
-		return this.lights.length > 0 && this.lights.every((light) => light.isOn);
+		const lights = this.knownLights;
+		return lights.length > 0 && lights.every((light) => light.isOn);
 	}
 
 	get brightnessLevel(): number {
-		if (this.lights.length === 0) {
+		const lights = this.knownLights;
+		if (lights.length === 0) {
 			return 0;
 		}
-		const levels = this.lights.map((light) => light instanceof InsteonDimmableDevice ? Number(light.brightnessLevel) || 0 : light.isOn ? 100 : 0);
+		const levels = lights.map((light) => light instanceof InsteonDimmableDevice ? Number(light.brightnessLevel) || 0 : light.isOn ? 100 : 0);
 		return Math.round(levels.reduce((total, level) => total + level, 0) / levels.length);
+	}
+
+	private get knownLights(): InsteonRelayDevice[] {
+		return this.lights.filter((light) => isKnown(light.ST));
 	}
 
 	private findLights(): InsteonRelayDevice[] {

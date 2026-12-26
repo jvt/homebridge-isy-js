@@ -132,15 +132,15 @@ describe('Scene', () => {
     assert.strictEqual(pushedValue(accessory('53993'), Switch, On), true);
   });
 
-  it('counts a light with an unknown state as off', async () => {
+  it('ignores a light with an unknown state', async () => {
     const { isy, platform, accessory } = await startPlatform(everything);
     platform.isy.getDevice('18 55 FA 1').ST = undefined;
 
     ['18 11 CE 1', '18 C1 C8 1'].forEach((address) => isy.setState(address, 255));
     await flush();
 
-    assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, On), false);
-    assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, Brightness), 67);
+    assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, On), true);
+    assert.strictEqual(pushedValue(accessory('46700'), Lightbulb, Brightness), 100);
   });
 
   it('stays correct when HomeKit sends on and brightness together', async () => {

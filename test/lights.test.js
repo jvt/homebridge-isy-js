@@ -1,11 +1,12 @@
 const assert = require('assert');
-const { Service, Characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
+const { Service, Characteristic, characteristic, flush, homekitGet, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 
 const { Lightbulb, Switch } = Service;
 const { On, Brightness } = Characteristic;
 const LIGHT_OFF = '33 9B DC 1';
 const LIGHT_ON = '17 28 71 1';
 const RELAY = '1F 46 F0 1';
+const NOT_RESPONDING = -70402;
 
 describe('Dimmable light', () => {
   describe('when the device changes', () => {
@@ -110,6 +111,34 @@ describe('Dimmable light', () => {
 
       assert.deepStrictEqual(isy.commands, [`${LIGHT_OFF}/cmd/BEEP`]);
     });
+  });
+});
+
+describe('Light the ISY has no status for', () => {
+  const address = 'AA BB 1 1';
+  const node = (value) => `<node flag="128"><address>${address}</address><name>Unreachable Lamp</name><type>1.0.51.0</type><enabled>true</enabled><pnode>${address}</pnode><property id="ST" value="${value}" formatted="${value}" uom="100"/></node>`;
+
+  ['', ' '].forEach((value) => {
+    it(`reports its brightness as not responding, without a warning, when its status is "${value}"`, async () => {
+      const { accessory } = await startPlatform({ extraNodes: [node(value)] });
+      const lamp = accessory(address);
+      const warnings = [];
+
+      characteristic(lamp, Lightbulb, Brightness).on('characteristic-warning', (warning) => warnings.push(warning));
+      await assert.rejects(homekitGet(lamp, Lightbulb, Brightness), (status) => status === NOT_RESPONDING);
+
+      assert.deepStrictEqual(warnings, []);
+    });
+  });
+
+  it('responds again once the ISY reports a status', async () => {
+    const { isy, accessory } = await startPlatform({ extraNodes: [node('')] });
+
+    isy.setState(address, 255);
+    await flush();
+
+    assert.equal(await homekitGet(accessory(address), Lightbulb, On), true);
+    assert.strictEqual(await homekitGet(accessory(address), Lightbulb, Brightness), 100);
   });
 });
 

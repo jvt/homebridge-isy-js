@@ -1,6 +1,6 @@
 const assert = require('assert');
 const { advance, freeze } = require('./support/clock');
-const { Service, Characteristic, flush, homekitGet, pushedValue, startPlatform } = require('./support/platform');
+const { Service, Characteristic, characteristic, flush, homekitGet, pushedValue, startPlatform } = require('./support/platform');
 
 const { ContactSensorState, CurrentAmbientLightLevel, LeakDetected, MotionDetected, SmokeDetected } = Characteristic;
 const CONTACT = '14 47 41 1';
@@ -11,6 +11,8 @@ const SMOKE = 'CC 0 2 1';
 function sensorNode(address, type, properties = '<property id="ST" value="0" formatted="Off" uom="100"/>') {
   return `<node flag="128" nodeDefId="BinaryAlarm_ADV"><address>${address}</address><name>Sensor ${address}</name><type>${type}</type><enabled>true</enabled><pnode>${address}</pnode>${properties}</node>`;
 }
+
+const NOT_RESPONDING = -70402;
 
 describe('Contact sensor', () => {
   it('reports open and then closed', async () => {
@@ -39,6 +41,19 @@ describe('Motion sensor', () => {
 
     assert(log.entries.some(([, message]) => message === 'Property not mapped.'));
     assert.strictEqual(pushedValue(accessory(MOTION), Service.MotionSensor, MotionDetected), true);
+  });
+
+  it('does not warn when HomeKit reads values the sensor never reported', async () => {
+    const { accessory } = await startPlatform();
+    const { BatteryLevel, CurrentTemperature } = Characteristic;
+    const warnings = [];
+
+    for (const [service, type] of [[Service.Battery, BatteryLevel], [Service.TemperatureSensor, CurrentTemperature], [Service.LightSensor, CurrentAmbientLightLevel]]) {
+      characteristic(accessory(MOTION), service, type).on('characteristic-warning', (warning) => warnings.push(warning));
+      await assert.rejects(homekitGet(accessory(MOTION), service, type), (status) => status === NOT_RESPONDING);
+    }
+
+    assert.deepStrictEqual(warnings, []);
   });
 
   it('reports motion and then no motion', async () => {

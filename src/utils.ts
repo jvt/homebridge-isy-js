@@ -153,6 +153,10 @@ export function cleanConfig(config: PlatformConfig) {
 	return config;
 }
 
+export function isKnown(value: unknown): boolean {
+	return value !== undefined && value !== null && !Number.isNaN(value);
+}
+
 export function describeError(error: unknown): string {
 	return error instanceof Error ? error.stack ?? error.message : String(error);
 }
