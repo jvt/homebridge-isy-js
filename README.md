@@ -1,10 +1,8 @@
-# Homebridge ISY
+# Homebridge ISY Plus
 
-Note: The npm package has been changed to [homebridge-ISY](https://www.npmjs.com/package/homebridge-isy) (ISY API lib is now called [isy-nodejs](https://www.npmjs.com/package/isy-nodejs))
+Fork of [homebridge-isy](https://github.com/pradeepmouli/homebridge-isy-js) by pradeepmouli, which is itself a fork of [homebridge-isy-js](https://github.com/rodtoll/homebridge-isy-js) by rodtoll. It uses the [isy-nodejs](https://www.npmjs.com/package/isy-nodejs) library.
 
-Fork of homebridge-isy-js by [rodtoll](https://github.com/rodtoll/homebridge-isy-js.git)
-
-[![CI](https://github.com/jvt/homebridge-isy-js/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jvt/homebridge-isy-js/actions/workflows/ci.yml)
+[![CI](https://github.com/jvt/homebridge-isy-plus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jvt/homebridge-isy-plus/actions/workflows/ci.yml)
 
 (C) Rod Toll 2015-2017, Licensed under the MIT-LICENSE.
 
@@ -61,10 +59,12 @@ Requires [Homebridge v1.0+](https://github.com/homebridge/homebridge). Please se
 ## Installation
 
 1. Install homebridge using: npm install -g homebridge@beta
-2. Install this plugin using: npm install -g homebridge-isy
+2. Install this plugin using: npm install -g homebridge-isy-plus
 3. Update your configuration file. See sampleconfig.json in this repository for a sample. Please note that the platform name has been changed to "ISY".
 
-IMPORTANT NOTE: Since the package and platform names are different (and the way accessory IDs are assigned), you can have both original version [homebridge-isy-js](https://www.npmjs.com/package/homebridge-isy-js) and homebridge-isy installed (you will have two platform sections (one ISY and the other isy-js) your homebridge config). this is something I recommend if you have a lot of devices configured currently, and anything like the garage door opener/locks/elk that need to be tested. This way, you can wait to uninstall the old version once you've got everything configured and working correctly.
+If you are switching from homebridge-isy, uninstall it first. Both plugins use the platform name "ISY", so they cannot be installed together, but your existing configuration keeps working.
+
+IMPORTANT NOTE: Since the package and platform names are different (and the way accessory IDs are assigned), you can have both original version [homebridge-isy-js](https://www.npmjs.com/package/homebridge-isy-js) and homebridge-isy-plus installed (you will have two platform sections (one ISY and the other isy-js) your homebridge config). this is something I recommend if you have a lot of devices configured currently, and anything like the garage door opener/locks/elk that need to be tested. This way, you can wait to uninstall the old version once you've got everything configured and working correctly.
 
 ## Requirements
 

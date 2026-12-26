@@ -7,7 +7,7 @@ import { ISYPlatform } from './ISYPlatform';
 import './utils';
 import { onGet, onSet } from './utils';
 
-export const PluginName = 'homebridge-isy';
+export const PluginName = 'homebridge-isy-plus';
 export const PlatformName = 'ISY';
 
 export let PlatformAccessory: typeof PA;

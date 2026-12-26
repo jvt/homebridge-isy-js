@@ -1,5 +1,5 @@
 {
-  "name": "homebridge-isy",
+  "name": "homebridge-isy-plus",
   "displayName": "Homebridge ISY",
   "version": "0.5.0-rc21",
   "description": "Homebridge plugin for ISY series of home controllers from Universal Devices, Inc.",
@@ -21,7 +21,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/pradeepmouli/homebridge-isy-js.git"
+    "url": "https://github.com/jvt/homebridge-isy-plus.git"
   },
   "files": [
     "dist",
@@ -66,7 +66,7 @@
   "author": "rodtoll",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/pradeepmouli/homebridge-isy-js/issues"
+    "url": "https://github.com/jvt/homebridge-isy-plus/issues"
   },
-  "homepage": "https://github.com/pradeepmouli/homebridge-isy-js"
+  "homepage": "https://github.com/jvt/homebridge-isy-plus"
 }
