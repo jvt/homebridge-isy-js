@@ -38,6 +38,18 @@ describe('Settings form', () => {
     assert(JSON.stringify(layout).includes('"key":"garageDoors"'));
   });
 
+  it('describes only the device rule settings the plugin acts on', () => {
+    const { DeviceConfig, DeviceFilterRule } = schema.definitions;
+
+    assert.deepStrictEqual(Object.keys(schema.definitions), ['DeviceConfig', 'DeviceFilterRule']);
+    assert.deepStrictEqual(Object.keys(DeviceConfig.properties), ['filter', 'newName', 'exclude']);
+    assert.deepStrictEqual(Object.keys(DeviceFilterRule.properties).sort(), [...DeviceFilterRule.properties.filterType.enum, 'filterType', 'lastAddressDigit'].sort());
+  });
+
+  it('shows no filter field the plugin ignores', () => {
+    assert.deepStrictEqual(visibleFields({ filterType: 'family', family: 'Poly' }), ['family']);
+  });
+
   it('exposes devices by default', () => {
     assert.strictEqual(schema.properties.deviceDefaults.properties.exclude.default, false);
   });

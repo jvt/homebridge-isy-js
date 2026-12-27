@@ -13,15 +13,6 @@
                     "filter": {
                         "$ref": "#/definitions/DeviceFilterRule"
                     },
-                    "mapping": {
-                        "$ref": "#/definitions/DeviceServiceMapping"
-                    },
-                    "triggers": {
-                        "items": {
-                            "$ref": "#/definitions/DevicePropertyTrigger"
-                        },
-                        "type": "array"
-                    },
                     "newName": {
                         "type": "string"
                     },
@@ -33,46 +24,6 @@
 
                 "type": "object"
             },
-            "DevicePropertyTrigger": {
-                "properties": {
-                    "property": {
-                        "type": "string"
-                    },
-                    "target": {
-                        "properties": {
-                            "address": {
-                                "type": "string"
-                            },
-                            "command": {
-                                "type": "string"
-                            },
-                            "name": {
-                                "type": "string"
-                            }
-                        },
-                        "type": "object"
-                    },
-                    "value": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "DeviceServiceMapping": {
-                "properties": {
-                    "properties": {
-                        "items": {
-                            "$ref": "#/definitions/PropertyCharacteristicMapping"
-                        },
-                        "type": "array"
-                    },
-                    "service": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-
             "DeviceFilterRule": {
                 "properties": {
                     "filterType": {
@@ -101,39 +52,7 @@
                     "lastAddressDigit": {
                         "type": "string"
                     },
-                    "nodeServer": {
-                        "type": "string"
-                    }
-                    ,
                     "function": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "PropertyCharacteristicMapping": {
-                "properties": {
-                    "property": {
-                        "type": "string"
-                    },
-                    "service": {
-                        "type": "string"
-                    },
-                    "characteristic": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "RenameDeviceRule": {
-                "properties": {
-                    "address": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "newName": {
                         "type": "string"
                     }
                 },
@@ -547,14 +466,6 @@
                             "flex": "1 1 50px",
                             "condition": {
                                 "functionBody": "return model.devices[arrayIndices[0]].filter.filterType === 'name';"
-                            }
-                        },
-                        {
-                            "key": "devices[].filter.nodeServer",
-                            "title": "NodeServer",
-                            "flex": "1 1 50px",
-                            "condition": {
-                                "functionBody": "return model.devices[arrayIndices[0]].filter.family === 'Poly';"
                             }
                         },
                         {

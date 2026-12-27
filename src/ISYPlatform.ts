@@ -162,51 +162,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	public getGarageEntry(address: string) {
 		return this.config.garageDoors?.find((garageEntry) => garageEntry?.address === address) ?? null;
 	}
-	public renameDeviceIfNeeded(device: ISYNode) {
-		const deviceAddress = device.address;
-		const deviceName = device.name;
-		// if (this.config.renameDevices === undefined) {
-		// return deviceName;
-		// }
-		if (this.config.transformNames !== undefined) {
-			if (this.config.transformNames.remove !== undefined) {
-				for (const removeText of this.config.transformNames.remove) {
-					deviceName.replace(removeText, '');
-
-				}
-			}
-			if (this.config.transformNames.replace !== undefined) {
-				for (const replaceRule of this.config.transformNames.replace) {
-					deviceName.replace(replaceRule.replace, replaceRule.with);
-
-				}
-			}
-		}
-		if (this.config.renameDevices !== undefined) {
-			for (const rule of this.config.renameDevices) {
-				if (rule.name !== undefined && rule.name !== '') {
-					if (deviceName.indexOf(rule.name) === -1) {
-						continue;
-					}
-				}
-				if (rule.address !== undefined && rule.address !== '') {
-					if (deviceAddress !== rule.address) {
-						continue;
-					}
-				}
-				if (rule.newName === undefined) {
-					this.log.info(`Rule to rename device is present but no new name specified. Impacting device: ${deviceName}`);
-					return deviceName;
-				} else {
-					this.log.info(`Renaming device: ${deviceName}[${deviceAddress}] to [${rule.newName}] because of rule [${rule.name}] [${rule.newName}] [${rule.address}]`);
-					return rule.newName;
-				}
-			}
-		}
-		return deviceName;
-	}
-
-public configureAccessory(accessory: PlatformAccessory) {
+	public configureAccessory(accessory: PlatformAccessory) {
 		const i = this.accessoriesWrappers.get(accessory.UUID);
 		if (i) {
 			this.log('Accessory Wrapper Exists');
@@ -262,7 +218,6 @@ public configureAccessory(accessory: PlatformAccessory) {
 		this.skipOnError({ name: 'Elk alarm panel' }, () => {
 			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel()) {
 				const panelDevice = this.isy.getElkAlarmPanel();
-				panelDevice.name = this.renameDeviceIfNeeded(panelDevice);
 				results.push(new ISYElkAlarmPanelAccessory(panelDevice, this));
 			}
 		});

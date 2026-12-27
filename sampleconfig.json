@@ -1,5 +1,4 @@
 {
-    "$schema": "./ConfigSchema.json",
     "bridge": {
         "name": "Homebridge-Test",
         "username": "CC:22:3D:E3:CE:39",
