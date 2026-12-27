@@ -30,6 +30,12 @@ const MAX_COMMAND_TIMEOUT = 60000;
 const RELAY_NODE_DEF = 'RelayLampSwitch';
 const MAX_ACCESSORIES = 149;
 
+interface Candidate {
+	name: string;
+	address: string;
+	create: () => AnyAccessory | null;
+}
+
 export class ISYPlatform implements DynamicPlatformPlugin {
 
 	public log: Logging;
@@ -179,15 +185,7 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 	// Calls the isy-nodejs library, retrieves the list of devices, and maps them to appropriate ISYXXXXAccessory devices.
 	public async createAccessories() {
 		await this.isy.initialize(() => true);
-		const results: AnyAccessory[] = [];
-		const leftOut: string[] = [];
-		const hasRoomFor = (name: string) => {
-			if (results.length < MAX_ACCESSORIES) {
-				return true;
-			}
-			leftOut.push(name);
-			return false;
-		};
+		const candidates: Candidate[] = [];
 		this.log(`Accessories to configure: ${this.accessoriesToConfigure.size}`);
 		const deviceList = this.isy.deviceList;
 		this.log.info(`ISY has ${deviceList.size} devices and ${this.isy.sceneList.size} scenes`);
@@ -205,33 +203,23 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 				if (!device.address.endsWith('1') && !this.switchesOwnLoad(device)) {
 					return;
 				}
-				if (!hasRoomFor(device.displayName)) {
-					return;
-				}
-				const homeKitDevice = this.createGarageDoor(device) ?? this.createAccessory(device);
-				if (homeKitDevice) {
-					results.push(homeKitDevice);
-				} else {
-					this.log.warn(`Device ${device.displayName} is not supported yet.`);
-				}
+				candidates.push({ name: device.displayName, address: device.address, create: () => this.createGarageDoor(device) ?? this.createAccessory(device) });
 			});
 		}
 		for (const scene of this.isy.sceneList.values()) {
 			this.skipOnError(scene, () => {
-				if (!this.shouldIgnore(scene) && hasRoomFor(scene.displayName)) {
-					results.push(new ISYSceneAccessory(scene, this));
+				if (!this.shouldIgnore(scene)) {
+					candidates.push({ name: scene.displayName, address: scene.address, create: () => new ISYSceneAccessory(scene, this) });
 				}
 			});
 		}
 		this.skipOnError({ name: 'Elk alarm panel' }, () => {
-			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel() && hasRoomFor('Elk alarm panel')) {
+			if (this.isy.elkEnabled && this.isy.getElkAlarmPanel()) {
 				const panelDevice = this.isy.getElkAlarmPanel();
-				results.push(new ISYElkAlarmPanelAccessory(panelDevice, this));
+				candidates.push({ name: 'Elk alarm panel', address: panelDevice.address, create: () => new ISYElkAlarmPanelAccessory(panelDevice, this) });
 			}
 		});
-		if (leftOut.length > 0) {
-			this.log.warn(`HomeKit allows ${MAX_ACCESSORIES} accessories on one bridge. Hide some devices or scenes to add these ${leftOut.length}: ${leftOut.join(', ')}`);
-		}
+		const results = this.createUpToLimit(candidates);
 		this.log.info(`Filtered device list has: ${results.length} devices`);
 		for (const homeKitDevice of results) {
 			this.skipOnError({ name: homeKitDevice.displayName, address: homeKitDevice.address }, () => {
@@ -246,6 +234,38 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 				}
 			});
 		}
+	}
+
+	// Accessories already in HomeKit go first, so one that worked before is never dropped to make room for a new one.
+	private createUpToLimit(candidates: Candidate[]): AnyAccessory[] {
+		const inHomeKit = new Set([...this.accessoriesToConfigure.values()].map((accessory) => accessory.context.address));
+		const isInHomeKit = ({ address }: Candidate) => inHomeKit.has(address);
+		const results: AnyAccessory[] = [];
+		const leftOut: string[] = [];
+		let free = MAX_ACCESSORIES;
+		for (const candidate of [...candidates.filter(isInHomeKit), ...candidates.filter((candidate) => !isInHomeKit(candidate))]) {
+			if (free === 0) {
+				leftOut.push(candidate.name);
+				continue;
+			}
+			let created = false;
+			this.skipOnError(candidate, () => {
+				const accessory = candidate.create();
+				if (accessory) {
+					results.push(accessory);
+					created = true;
+				} else {
+					this.log.warn(`Device ${candidate.name} is not supported yet.`);
+				}
+			});
+			if (created || isInHomeKit(candidate)) {
+				free--;
+			}
+		}
+		if (leftOut.length > 0) {
+			this.log.warn(`HomeKit allows ${MAX_ACCESSORIES} accessories on one bridge. Hide some devices or scenes to add these ${leftOut.length}: ${leftOut.join(', ')}`);
+		}
+		return results;
 	}
 
 	private removeStaleAccessories() {

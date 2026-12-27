@@ -2,6 +2,7 @@ const assert = require('assert');
 const { HomebridgeAPI, PlatformAccessory, Service, Characteristic, flush, homekitSet, pushedValue, startPlatform } = require('./support/platform');
 const { FakeIsy } = require('./support/fake-isy');
 const { ISYDimmableAccessory } = require('../dist/ISYDimmableAccessory');
+const { ISYSceneAccessory } = require('../dist/ISYSceneAccessory');
 
 const LOCK_EXCLUDED = { filter: { filterType: 'address', address: '29 3D E2' }, exclude: true };
 const SCENES_EXCLUDED = { filter: { filterType: 'family', family: 'Scene' }, exclude: true };
@@ -17,6 +18,10 @@ function lamp(index) {
 
 function relayNode({ address, parent, type, nodeDef }) {
   return `<node flag="128" nodeDefId="${nodeDef}"><address>${address}</address><name>Node ${address}</name><type>${type}</type><enabled>true</enabled><pnode>${parent}</pnode><property id="ST" value="0" formatted="Off" uom="100"/></node>`;
+}
+
+function names(accessories) {
+  return accessories.map((accessory) => accessory.displayName);
 }
 
 function addresses(accessories) {
@@ -383,6 +388,47 @@ describe('Device filters', () => {
     assert(!accessories.some(({ address }) => address === leftOut));
 
     isy.subscriber.getDevice(leftOut).emit('PropertyChanged', 'ST', 255, 0, 'On');
+  });
+
+  it('keeps the accessories already in Home when new devices fill the bridge', async () => {
+    const host = 'limit-isy-growing';
+    const config = { devices: [LOCK_EXCLUDED] };
+    const first = await startPlatform({ host, config });
+    const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
+    first.isy.close();
+    const extraNodes = Array.from({ length: 200 }, (_, index) => lamp(index + 1));
+    const { accessories, unregistered } = await startPlatform({ host, config, cached, extraNodes });
+
+    assert.deepStrictEqual(names(unregistered), []);
+    assert.deepStrictEqual(addresses(first.accessories).filter((address) => !addresses(accessories).includes(address)), []);
+    assert.strictEqual(accessories.length, 149);
+  });
+
+  it('holds the place of an accessory already in Home that could not be set up', async () => {
+    const host = 'limit-isy-failing';
+    const config = { devices: [LOCK_EXCLUDED] };
+    const extraNodes = Array.from({ length: 60 }, (_, index) => lamp(index + 1));
+    const first = await startPlatform({ host, config, extraNodes });
+    assert.strictEqual(first.accessories.length, 149);
+    const cached = first.registered.map((accessory) => PlatformAccessory.deserialize(PlatformAccessory.serialize(accessory)));
+    const broken = first.accessories.find((accessory) => accessory instanceof ISYSceneAccessory).address;
+    first.isy.close();
+    const { findLights } = ISYSceneAccessory.prototype;
+    ISYSceneAccessory.prototype.findLights = function () {
+      if (this.address === broken) {
+        throw new Error('Broken scene');
+      }
+      return findLights.call(this);
+    };
+
+    try {
+      const { registered, unregistered } = await startPlatform({ host, config, cached, extraNodes });
+
+      assert.deepStrictEqual(names(registered), []);
+      assert.deepStrictEqual(names(unregistered), []);
+    } finally {
+      ISYSceneAccessory.prototype.findLights = findLights;
+    }
   });
 
   it('adds more than 100 devices', async () => {
