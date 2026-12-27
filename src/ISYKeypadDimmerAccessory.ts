@@ -46,15 +46,15 @@ export class ISYKeypadDimmerAccessory<T extends  InsteonKeypadDimmerDevice> exte
 
 				switch (controlName) {
 					case 'DON':
-						this.debug(`${child.displayName}: DON received. Mapping to SINGLE_PRESS.`);
+						this.logger.info(`${child.displayName}: DON received. Mapping to SINGLE_PRESS.`);
 						service.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setValue(Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS);
 						break;
 					case 'DFON':
-						this.debug(`${child.displayName}: DFON received. Mapping to DOUBLE_PRESS.`);
+						this.logger.info(`${child.displayName}: DFON received. Mapping to DOUBLE_PRESS.`);
 						service.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setValue(Characteristic.ProgrammableSwitchEvent.DOUBLE_PRESS);
 						break;
 					case 'BRT':
-						this.debug(`${child.displayName}: BRT received. Mapping to LONG_PRESS.`);
+						this.logger.info(`${child.displayName}: BRT received. Mapping to LONG_PRESS.`);
 						service.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setValue(Characteristic.ProgrammableSwitchEvent.LONG_PRESS);
 						break;
 

@@ -61,6 +61,10 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 		this.device.on('ControlTriggered', this.handleControlTrigger.bind(this));
 	}
 
+	public info(message: string) {
+		this.logger.info(`${this.displayName}: ${message}`);
+	}
+
 	public debug(message: string) {
 		this.platform.debug(`${this.displayName}: ${message}`);
 	}
@@ -74,7 +78,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	}
 
 	public handleControlTrigger(controlName: string) {
-		this.debug(`${controlLabel(controlName)} triggered.`);
+		this.info(`${controlLabel(controlName)} triggered.`);
 	}
 
 	public configure(accessory?: HB.PlatformAccessory) {
@@ -111,7 +115,7 @@ export class ISYAccessory<T extends ISYNode, TCategory extends HB.Categories> {
 	}
 
 	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
-		this.debug(`Incoming update to ${controlLabel(propertyName)}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
+		this.info(`Incoming update to ${controlLabel(propertyName)}. New Value: ${value} (${formattedValue}) Old Value: ${oldValue}`);
 		const m = this.map(propertyName, value);
 		if (m.characteristic) {
 			this.debug(`Property mapped to: ${m.service.displayName} ${m.characteristic.name} (${m.characteristicValue})`);

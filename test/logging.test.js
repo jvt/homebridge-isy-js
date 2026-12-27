@@ -17,26 +17,44 @@ async function changeDevices(config) {
   return { log, name: accessory(LIGHT).displayName };
 }
 
-const isDeviceChatter = (message) => /Incoming update|triggered|not mapped|Mapping to|platform accessory/.test(message);
+const isPlumbing = (message) => /not mapped|mapped to|platform accessory/.test(message);
 
 describe('Logging', () => {
-  it('keeps device updates out of the info log', async () => {
-    const { log } = await changeDevices();
-
-    assert.deepStrictEqual(messages(log, 'info').filter(isDeviceChatter), []);
-  });
-
-  it('names the device in the debug log of an update', async () => {
+  it('logs a device update at info, named by device', async () => {
     const { log, name } = await changeDevices();
 
     assert.notStrictEqual(name, '');
-    assert(messages(log, 'debug').some((message) => message.startsWith(`${name}: Incoming update to Status`)));
+    assert(messages(log, 'info').some((message) => message.startsWith(`${name}: Incoming update to Status`)));
   });
 
-  it('logs device updates at info when debug logging is turned on in the plugin settings', async () => {
-    const { log, name } = await changeDevices({ debugLoggingEnabled: true });
+  it('logs a device command at info, named by device', async () => {
+    const { log, name } = await changeDevices();
 
-    assert(messages(log, 'info').some((message) => message.startsWith(`${name}: Incoming update to Status`)));
+    assert(messages(log, 'info').some((message) => message.startsWith(`${name}: `) && message.endsWith('triggered.')));
+  });
+
+  it('logs a keypad button press at info', async () => {
+    const { log } = await changeDevices();
+
+    assert(messages(log, 'info').some((message) => message.endsWith('DON received. Mapping to SINGLE_PRESS.')));
+  });
+
+  it('logs each device action once at info', async () => {
+    const { log } = await changeDevices();
+
+    assert.strictEqual(messages(log, 'info').filter((message) => /Incoming update to Status|Status \(ST\) updated/.test(message)).length, 1);
+  });
+
+  it('keeps how an update was handled out of the info log', async () => {
+    const { log } = await changeDevices();
+
+    assert.deepStrictEqual(messages(log, 'info').filter(isPlumbing), []);
+  });
+
+  it('logs how an update was handled at info when debug logging is turned on in the plugin settings', async () => {
+    const { log } = await changeDevices({ debugLoggingEnabled: true });
+
+    assert(messages(log, 'info').some(isPlumbing));
   });
 
   it('keeps the rule that decided each device out of the info log at startup', async () => {
