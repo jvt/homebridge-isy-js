@@ -24,6 +24,8 @@ const OFF = 0;
 const HEAT = 1;
 const COOL = 2;
 const AUTO = 3;
+// Indexed by the ISY's mode number: off, heat, cool, auto, fan only, program auto, program heat, program cool.
+// HomeKit has only the first four, so fan only shows as off and each program mode as the mode it runs.
 const HOMEKIT_MODES = [OFF, HEAT, COOL, AUTO, OFF, AUTO, HEAT, COOL];
 
 export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostatDevice, Categories.THERMOSTAT> {
