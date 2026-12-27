@@ -3,10 +3,11 @@ import './utils';
 import type { InsteonThermostatDevice } from 'isy-nodejs';
 import { Props } from 'isy-nodejs';
 
-import type { Categories, CharacteristicGetCallback, CharacteristicSetCallback, CharacteristicValue } from 'homebridge';
+import type { Categories, CharacteristicValue } from 'homebridge';
 import type { PropertyValue } from './ISYAccessory';
 import { ISYDeviceAccessory } from './ISYDeviceAccessory';
-import { Characteristic, HAP, Service } from './plugin';
+import { Characteristic, Service } from './plugin';
+import { toCelsius, toFahrenheit } from './utils';
 
 // isy-nodejs declares these values as strings, but it sends Number(value) to the ISY and stores the
 // value as given. HomeKit supplies numbers, and the redundant-command checks below compare against
@@ -19,136 +20,132 @@ declare module 'isy-nodejs/lib/Devices/Insteon/InsteonThermostatDevice' {
 	}
 }
 
-// import { Service } from 'homebridge/node_modules/hap-nodejs/dist/lib/Service';
-// import { Characteristic } from 'homebridge/node_modules/hap-nodejs/dist/lib/Characteristic';
+const OFF = 0;
+const HEAT = 1;
+const COOL = 2;
+const AUTO = 3;
+// Indexed by the ISY's mode number: off, heat, cool, auto, fan only, program auto, program heat, program cool.
+// HomeKit has only the first four, so fan only shows as off and each program mode as the mode it runs.
+const HOMEKIT_MODES = [OFF, HEAT, COOL, AUTO, OFF, AUTO, HEAT, COOL];
+
 export class ISYThermostatAccessory extends ISYDeviceAccessory<InsteonThermostatDevice, Categories.THERMOSTAT> {
-	public toCelsius(temp: number): number {
-		return ((temp - 32.0) * 5.0) / 9.0;
-	}
-	public toFahrenheit(temp: number): number {
-		return Math.round((temp * 9.0) / 5.0 + 32.0);
-	}
-	public getCurrentTemperature(callback: CharacteristicGetCallback) {
-		this.logger.info(`Getting Current Temperature - Device says: ${this.device.currentTemperature} says: ${this.toCelsius(this.device.currentTemperature)}`);
-		callback(null, this.toCelsius(this.device.currentTemperature));
+	private requestedMode?: number;
+
+	private get mode(): number {
+		return this.requestedMode ?? HOMEKIT_MODES[Number(this.device.mode)] ?? OFF;
 	}
 
-	public getCoolSetPoint(callback: CharacteristicGetCallback)  {
-		this.logger.info(`Getting Cooling Set Point - Device says: ${this.device.coolSetPoint} translation says: ${this.toCelsius(this.device.coolSetPoint)}`);
-		callback(null, this.toCelsius(this.device.coolSetPoint));
+	private get targetSetPoint(): number {
+		return this.mode === COOL ? this.device.coolSetPoint : this.device.heatSetPoint;
 	}
-	public getHeatSetPoint(callback: CharacteristicGetCallback)  {
-		this.logger.info(`Getting Heating Set Point - Device says: ${this.device.heatSetPoint} translation says: ${this.toCelsius(this.device.heatSetPoint)}`);
-		callback(null, this.toCelsius(this.device.heatSetPoint));
-	}
-	public getMode(callback: CharacteristicGetCallback) {
-		this.logger.info(`Getting Heating Cooling Mode - Device says: ${this.device.mode}`);
-		callback(null, this.device.mode);
-	}
-	public getOperatingMode(callback: CharacteristicGetCallback)  {
-		this.logger.info(`Getting Heating Cooling State - Device says: ${this.device.operatingMode}`);
-		callback(null, this.device.operatingMode);
-	}
-	public getFanMode(callback: CharacteristicGetCallback) {
-		this.logger.info(`Getting Fan State - Device says: ${this.device.fanMode}`);
-		callback(null, this.device.fanMode);
-	}
-	public getHumidity(callback: CharacteristicGetCallback) {
-		this.logger.info(`Getting Current Rel. Humidity - Device says: ${this.device.humidity}`);
-		callback(null, this.device.humidity);
-	}
+
 	public map(propertyName: string, propertyValue: PropertyValue) {
 		if (propertyName === Props.Status) {
-			return { characteristicValue: this.toCelsius(Number(propertyValue)), characteristic: Characteristic.CurrentTemperature, service: this.primaryService };
+			return { characteristicValue: toCelsius(Number(propertyValue)), characteristic: Characteristic.CurrentTemperature, service: this.primaryService };
 		}
 		return super.map(propertyName, propertyValue);
 	}
-	// Mirrors change in the state of the underlying isy-nodejs device object.
+
 	public handlePropertyChange(propertyName: string, value: PropertyValue, oldValue: PropertyValue, formattedValue: string) {
 		super.handlePropertyChange(propertyName, value, oldValue, formattedValue);
 		switch (propertyName) {
 			case Props.Climate.Temperature:
-				this.primaryService.getCharacteristic(Characteristic.CurrentTemperature).updateValue(this.toCelsius(this.device.currentTemperature));
+				this.primaryService.updateCharacteristic(Characteristic.CurrentTemperature, toCelsius(this.device.currentTemperature));
 				break;
 			case Props.Climate.CoolSetPoint:
-				this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).updateValue(this.toCelsius(this.device.coolSetPoint));
+				this.pushSetPoints();
 				break;
 			case Props.Climate.HeatSetPoint:
-				this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).updateValue(this.toCelsius(this.device.heatSetPoint));
+				this.pushSetPoints();
 				break;
 			case Props.Climate.OperatingMode:
-				this.primaryService.getCharacteristic(Characteristic.CurrentHeatingCoolingState).updateValue(this.device.operatingMode);
+				this.primaryService.updateCharacteristic(Characteristic.CurrentHeatingCoolingState, this.device.operatingMode);
 				break;
 			case Props.Climate.Mode:
-				this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).updateValue(this.device.mode);
+				this.primaryService.updateCharacteristic(Characteristic.TargetHeatingCoolingState, this.mode);
+				this.pushSetPoints();
 				break;
 			case Props.Climate.FanMode:
-				this.primaryService.getCharacteristic(Characteristic.CurrentFanState).updateValue(this.device.fanMode);
+				this.primaryService.updateCharacteristic(Characteristic.CurrentFanState, this.device.fanMode);
 				break;
 			case Props.Climate.Humidity:
-				this.primaryService.getCharacteristic(Characteristic.CurrentRelativeHumidity).updateValue(this.device.humidity);
+				this.primaryService.updateCharacteristic(Characteristic.CurrentRelativeHumidity, this.device.humidity);
 				break;
 			default:
 				break;
 		}
 	}
+
 	public setupServices() {
 		super.setupServices();
 		this.primaryService = this.getOrAddService(Service.Thermostat);
-		// primaryService.getCharacteristic(Characteristic.TargetTemperature).on("get", this.getTargetTemperature.bind(this));
-		// primaryService.getCharacteristic(Characteristic.TargetTemperature).on("set", this.setTargetTemperature.bind(this));
 		this.primaryService.setCharacteristic(Characteristic.TemperatureDisplayUnits, 1);
 		if (!this.primaryService.testCharacteristic(Characteristic.CurrentFanState)) {
 			this.primaryService.addCharacteristic(Characteristic.CurrentFanState);
 		}
-		this.primaryService.getCharacteristic(Characteristic.CurrentFanState).on(HAP.CharacteristicEventTypes.GET, (f) => this.getFanMode(f));
-		this.primaryService.getCharacteristic(Characteristic.CurrentTemperature).on(HAP.CharacteristicEventTypes.GET, this.getCurrentTemperature.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).on(HAP.CharacteristicEventTypes.GET, this.getCoolSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature).on(HAP.CharacteristicEventTypes.SET, this.setCoolSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).on(HAP.CharacteristicEventTypes.GET, this.getHeatSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature).on(HAP.CharacteristicEventTypes.SET, this.setHeatSetPoint.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CurrentHeatingCoolingState).on(HAP.CharacteristicEventTypes.GET, this.getOperatingMode.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).on(HAP.CharacteristicEventTypes.GET, this.getMode.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState).on(HAP.CharacteristicEventTypes.SET, this.setHeatingCoolingMode.bind(this));
-		this.primaryService.getCharacteristic(Characteristic.CurrentRelativeHumidity).on(HAP.CharacteristicEventTypes.GET, this.getHumidity.bind(this));
-
-		// primaryService
-		//   .getCharacteristic(Characteristic.RotationSpeed)
-		//   .on(HAP.CharacteristicEventTypes.SET, this.setThermostatRotationSpeed.bind(this));
-
+		this.primaryService.getCharacteristic(Characteristic.CurrentFanState).onGet(() => this.device.fanMode);
+		this.primaryService.getCharacteristic(Characteristic.CurrentTemperature).onGet(() => toCelsius(this.device.currentTemperature));
+		this.primaryService.getCharacteristic(Characteristic.TargetTemperature)
+			.onGet(() => toCelsius(this.targetSetPoint))
+			.onSet((value) => this.setTargetTemperature(value));
+		this.primaryService.getCharacteristic(Characteristic.CoolingThresholdTemperature)
+			.onGet(() => toCelsius(this.device.coolSetPoint))
+			.onSet((value) => this.setCoolSetPoint(value));
+		this.primaryService.getCharacteristic(Characteristic.HeatingThresholdTemperature)
+			.onGet(() => toCelsius(this.device.heatSetPoint))
+			.onSet((value) => this.setHeatSetPoint(value));
+		this.primaryService.getCharacteristic(Characteristic.CurrentHeatingCoolingState).onGet(() => this.device.operatingMode);
+		this.primaryService.getCharacteristic(Characteristic.TargetHeatingCoolingState)
+			.onGet(() => this.mode)
+			.onSet((value) => this.setHeatingCoolingMode(value));
+		this.primaryService.getCharacteristic(Characteristic.CurrentRelativeHumidity).onGet(() => this.device.humidity);
 	}
-	public setCoolSetPoint(temp: CharacteristicValue, callback: CharacteristicSetCallback) {
-		this.logger.info(`Sending command to set cool set point (pre-translate) to: ${temp}`);
-		const newSetPoint = this.toFahrenheit(Number(temp));
-		this.logger.info(`Sending command to set cool set point to: ${newSetPoint}`);
+
+	private pushSetPoints() {
+		this.primaryService.updateCharacteristic(Characteristic.CoolingThresholdTemperature, toCelsius(this.device.coolSetPoint));
+		this.primaryService.updateCharacteristic(Characteristic.HeatingThresholdTemperature, toCelsius(this.device.heatSetPoint));
+		this.primaryService.updateCharacteristic(Characteristic.TargetTemperature, toCelsius(this.targetSetPoint));
+	}
+
+	private async setTargetTemperature(temp: CharacteristicValue) {
+		// HomeKit can change the mode in the same request, in either order.
+		await new Promise(setImmediate);
+		switch (this.mode) {
+			case HEAT:
+				return this.setHeatSetPoint(temp);
+			case COOL:
+				return this.setCoolSetPoint(temp);
+			default:
+				this.logger.debug(`Ignoring target temperature ${temp} because ${this.displayName} is not heating or cooling.`);
+				setImmediate(() => this.pushSetPoints());
+		}
+	}
+
+	private async setCoolSetPoint(temp: CharacteristicValue) {
+		const newSetPoint = toFahrenheit(Number(temp));
 		if (Math.abs(newSetPoint - this.device.coolSetPoint) >= 1) {
-			this.device.updateCoolSetPoint(newSetPoint).handleWith(callback);
-		} else {
-			this.logger.info(`Command does not change actual set point`);
-			callback();
+			await this.device.updateCoolSetPoint(newSetPoint);
+			setImmediate(() => this.pushSetPoints());
 		}
 	}
-	public setHeatSetPoint(temp: CharacteristicValue, callback: CharacteristicSetCallback) {
-		this.logger.info(`Sending command to set heat set point (pre-translate) to: ${temp}`);
-		const newSetPoint = this.toFahrenheit(Number(temp));
-		this.logger.info(`Sending command to set heat set point to: ${newSetPoint}`);
+
+	private async setHeatSetPoint(temp: CharacteristicValue) {
+		const newSetPoint = toFahrenheit(Number(temp));
 		if (Math.abs(newSetPoint - this.device.heatSetPoint) >= 1) {
-			this.device
-				.updateHeatSetPoint(newSetPoint).handleWith(callback);
-		} else {
-			this.logger.info(`Command does not change actual set point`);
-			callback();
+			await this.device.updateHeatSetPoint(newSetPoint);
+			setImmediate(() => this.pushSetPoints());
 		}
 	}
-	public setHeatingCoolingMode(mode: CharacteristicValue, callback: CharacteristicSetCallback) {
-		this.logger.info(`Sending command to set heating/cooling mode (pre-translate) to: ${mode}`);
-		// this.logger.info("THERM: " + this.device.name + " Sending command to set cool set point to: " + newSetPoint);
-		if (mode !== this.device.mode) {
-			this.device
-				.updateMode(Number(mode)).handleWith(callback);
-		} else {
-			this.logger.info(`Command does not change actual mode`);
-			callback();
+
+	private async setHeatingCoolingMode(mode: CharacteristicValue) {
+		if (Number(mode) === this.mode) {
+			return;
+		}
+		this.requestedMode = Number(mode);
+		try {
+			await this.device.updateMode(Number(mode));
+		} finally {
+			this.requestedMode = undefined;
 		}
 	}
 }
