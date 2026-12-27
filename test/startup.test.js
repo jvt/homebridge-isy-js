@@ -357,19 +357,37 @@ describe('Device filters', () => {
     });
   });
 
-  it('stops adding devices at 100', async () => {
-    const extraNodes = Array.from({ length: 120 }, (_, index) => lamp(index + 1));
+  it('stops adding accessories at the 149 that HomeKit allows on one bridge', async () => {
+    const extraNodes = Array.from({ length: 200 }, (_, index) => lamp(index + 1));
     const { accessories, log } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
 
-    assert.strictEqual(accessories.length, 100);
-    assert(log.entries.some(([level, message]) => level === 'warn' && message.includes('100 limit')));
+    assert.strictEqual(accessories.length, 149);
+    assert(log.entries.some(([level, message]) => level === 'warn' && message.includes('149') && message.includes('Lamp 200')));
   });
 
-  it.skip('counts scenes towards the limit of 100 (skipped: scenes are not capped)', async () => {
+  it('ignores changes to a device it left out at the limit', async () => {
+    const extraNodes = Array.from({ length: 200 }, (_, index) => lamp(index + 1));
+    const { isy, accessories } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
+    const leftOut = 'AA BB C8 1';
+    assert(!accessories.some(({ address }) => address === leftOut));
+
+    isy.subscriber.getDevice(leftOut).emit('PropertyChanged', 'ST', 255, 0, 'On');
+  });
+
+  it('adds more than 100 devices', async () => {
+    const extraNodes = Array.from({ length: 60 }, (_, index) => lamp(index + 1));
+    const { accessories, log } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED, SCENES_EXCLUDED] } });
+
+    assert(accessories.length > 100);
+    assert.strictEqual(accessories.filter(({ address }) => address.startsWith('AA BB')).length, 60);
+    assert(!log.entries.some(([level, message]) => level === 'warn' && message.includes('149')));
+  });
+
+  it('counts scenes towards the limit', async () => {
     const extraNodes = Array.from({ length: 120 }, (_, index) => lamp(index + 1));
     const { accessories } = await startPlatform({ extraNodes, config: { devices: [LOCK_EXCLUDED] } });
 
-    assert.strictEqual(accessories.length, 100);
+    assert.strictEqual(accessories.length, 149);
   });
 });
 
