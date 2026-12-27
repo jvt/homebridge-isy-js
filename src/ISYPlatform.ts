@@ -90,14 +90,14 @@ export class ISYPlatform implements DynamicPlatformPlugin {
 			this.log(`Total Accessories Identified: ${this.accessoriesWrappers.size}`);
 			this.log(`Accessories to Register: ${this.accessoriesToRegister.length}`);
 
+			if (loaded && this.nodesLoaded) {
+				this.removeStaleAccessories();
+			}
 			if (this.accessoriesToRegister.length > 0) {
 				this.log('Registering Platform Accessories');
 				this.homebridge.registerPlatformAccessories(
 					PluginName, PlatformName, this.accessoriesToRegister);
 				this.accessoriesToRegister = [];
-			}
-			if (loaded && this.nodesLoaded) {
-				this.removeStaleAccessories();
 			}
 			this.homebridge.updatePlatformAccessories(this.accessories);
 
