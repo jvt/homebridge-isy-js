@@ -1,5 +1,29 @@
 # Change Log
 
+## 0.8.0 (12-27-2026)
+
+### Upgrading
+
+- Devices and scenes you have hidden, or deleted from the ISY, are now removed from Home when Homebridge starts and reaches the ISY. Their rooms and automations go with them, and if you bring one back later, Home treats it as new.
+- The plugin now adds up to 149 accessories, the most HomeKit allows on one bridge, instead of 100 devices. If you have more than 100 devices, the rest now appear in Home.
+- Scenes and the Elk panel now count towards the limit, and devices are added first. If your devices and scenes together pass 149, the ones past the limit are removed from Home, along with their rooms and automations. Hide the ones you don't need before upgrading. The log names the ones left out.
+
+### Thermostat fixes
+
+- Changing the temperature from Home in Heat or Cool mode now reaches the thermostat.
+- Setpoint and mode changes made on the ISY now update the target temperature in Home.
+- The ISY's program modes show as the mode they run in, for example Program Heat as Heat. Fan Only shows as Off.
+
+### Other fixes
+
+- Identify now beeps switches, dimmers and keypads.
+- Turning on a fan at a set speed no longer sends both commands at once, so they can't arrive in the wrong order. Fan commands now follow the command timeout setting.
+- A motion sensor status change no longer adds a stray "Active" value to the accessory's information.
+
+### Removed
+
+- The `mapping`, `triggers` and `nodeServer` settings, which never did anything. A config that still has them keeps working.
+
 ## 0.7.0 (12-26-2026)
 
 ### Upgrading
