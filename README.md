@@ -179,7 +179,7 @@ Set `elkEnabled` to `true` to add an Elk panel connected to the ISY. This is exp
 ## Good to know
 
 - A scene shows as on only when all its lights are on, so you can still turn on the rest from Home.
-- HomeKit allows 149 accessories on one bridge, so the plugin adds at most 149 devices and scenes and logs the ones it left out. If you have more, hide the ones you don't need. Other plugins on the same bridge count towards HomeKit's limit too; running this plugin as a [child bridge](https://github.com/homebridge/homebridge/wiki/Child-Bridges) gives it the full 149.
+- HomeKit allows 149 accessories on one bridge, so the plugin adds at most 149 devices and scenes and logs the ones it left out. Accessories already in Home keep their place, so new devices and scenes are the ones left out. If you have more, hide the ones you don't need. Other plugins on the same bridge count towards HomeKit's limit too; running this plugin as a [child bridge](https://github.com/homebridge/homebridge/wiki/Child-Bridges) gives it the full 149.
 
 ## Help and contributing
 
